@@ -107,11 +107,27 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
 
   if (request.action === "sriSolicitudResult") {
     // El content script del SRI terminó: devolvemos los datos a la pestaña web
-    // que originó la solicitud (el bridge los reenvía a la página).
+    // que originó la solicitud (el bridge los reenvía a la página) y la traemos
+    // al frente, así el operador vuelve solo a Nueva Orden.
     const tabId = request.tabId;
     if (tabId) {
       chrome.tabs.sendMessage(tabId, { action: 'sriSolicitudResult', data: request.data || {} })
         .catch(() => { /* la pestaña pudo cerrarse */ });
+      chrome.tabs.update(tabId, { active: true }, (tab) => {
+        if (chrome.runtime.lastError || !tab) return;
+        chrome.windows.update(tab.windowId, { focused: true });
+      });
+    }
+    return;
+  }
+
+  if (request.action === "abrirPanelOrden") {
+    // Fin de la solicitud: abrir la orden en el panel para confirmarla. Solo desde
+    // el portal del SRI y solo hacia la pantalla de una orden del panel.
+    const desdeSri = /^https:\/\/srienlinea\.sri\.gob\.ec\//.test((sender && sender.url) || '');
+    const url = String(request.url || '');
+    if (desdeSri && /^https:\/\/www\.imprentacordova\.net\/#\/trabajos\/[A-Za-z0-9-]{1,64}\?confirmar=sri$/.test(url)) {
+      chrome.tabs.create({ url, active: true });
     }
     return;
   }

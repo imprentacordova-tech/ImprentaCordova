@@ -260,6 +260,18 @@
       || /se ha (aceptado|procesado)/.test(t);
   }
 
+  const PANEL = 'https://www.imprentacordova.net';
+
+  /**
+   * Dirección del panel donde el operador confirma la orden recién creada
+   * (abono, celular y actividad). null si el id no tiene forma de id de trabajo.
+   */
+  function urlConfirmacionPanel(trabajoId) {
+    const id = String(trabajoId || '');
+    if (!/^[A-Za-z0-9-]{1,64}$/.test(id)) return null;
+    return `${PANEL}/#/trabajos/${id}?confirmar=sri`;
+  }
+
   /** Escapa texto para insertarlo en HTML (datos leídos del portal del SRI). */
   function esc(texto) {
     return String(texto === null || texto === undefined ? '' : texto)
@@ -270,5 +282,5 @@
       .replace(/'/g, '&#39;');
   }
 
-  global.CordovaParseo = { leerResumenSolicitud, leerSecuencias, filasBandeja, validarCaptura, debeRegistrarOrden, armarTrabajoPayload, nombreDocumento, detectarAceptacion, esc };
+  global.CordovaParseo = { urlConfirmacionPanel, leerResumenSolicitud, leerSecuencias, filasBandeja, validarCaptura, debeRegistrarOrden, armarTrabajoPayload, nombreDocumento, detectarAceptacion, esc };
 })(typeof self !== 'undefined' ? self : this);

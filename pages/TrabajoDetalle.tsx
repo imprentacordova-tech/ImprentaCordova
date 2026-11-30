@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, useOutletContext } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useData } from '../contexts/DataContext';
 import { useAuth } from '../contexts/AuthContext';
 import { logActivity } from '../services/activityLogService';
@@ -8,6 +8,7 @@ import { formatCurrency, formatDate } from '../utils';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, DISPLAY, estadoCfg, dot, estadoPill, PANEL_KEYFRAMES, PageLoaderLite } from '../components/panelTheme';
 import { ModalDespachoEntrega } from '../components/orders/ModalDespachoEntrega';
+import { ConfirmarOrdenSriModal } from '../components/orders/ConfirmarOrdenSriModal';
 import { mensajeDeError } from '../utils';
 
 const ESTADOS: TrabajoEstado[] = [TrabajoEstado.PENDIENTE, TrabajoEstado.EN_DISENO, TrabajoEstado.PROCESO, TrabajoEstado.VITRINA, TrabajoEstado.ENTREGADO];
@@ -18,7 +19,12 @@ const TrabajoDetallePage: React.FC = () => {
     const auth = useAuth();
     const outletContext = useOutletContext<{ currentUser?: User }>() || {};
     const currentUser = outletContext.currentUser || auth.user;
-    const { trabajos, clientes, loading, updateTrabajoStatus } = useData();
+    const { trabajos, clientes, loading, updateTrabajoStatus, refreshData } = useData();
+    // `?confirmar=sri`: la extensión terminó la solicitud y abrió esta orden para confirmarla.
+    const [params, setParams] = useSearchParams();
+    const confirmarSri = params.get('confirmar') === 'sri';
+    const [confirmada, setConfirmada] = useState(false);
+    const recargado = useRef(false);
     const [trabajo, setTrabajo] = useState<Trabajo | null>(null);
     const [cliente, setCliente] = useState<Cliente | null>(null);
     const [despachoAbierto, setDespachoAbierto] = useState(false);
@@ -30,8 +36,17 @@ const TrabajoDetallePage: React.FC = () => {
         if (current) {
             setTrabajo(current);
             setCliente(clientes.find(c => c.id === current.clienteId) || null);
+        } else if (confirmarSri && !recargado.current) {
+            // La orden recién la creó la extensión: puede no estar todavía en la lista.
+            recargado.current = true;
+            refreshData().catch(() => {});
         }
-    }, [trabajoId, trabajos, clientes, loading]);
+    }, [trabajoId, trabajos, clientes, loading, confirmarSri, refreshData]);
+
+    const cerrarConfirmacion = () => {
+        params.delete('confirmar');
+        setParams(params, { replace: true });
+    };
 
     const handleStatusChange = async (newStatus: TrabajoEstado) => {
         if (!trabajo) return;
@@ -51,7 +66,7 @@ const TrabajoDetallePage: React.FC = () => {
     };
 
     if (loading) return <PageLoaderLite />;
-    if (!trabajo) return <div style={{ ...S.page }}><p style={{ textAlign: 'center', color: C.muted, padding: 40 }}>Trabajo no encontrado.</p></div>;
+    if (!trabajo) return <div style={{ ...S.page }}><p style={{ textAlign: 'center', color: C.muted, padding: 40 }}>{confirmarSri ? 'Cargando la orden que acaba de crear la extensión…' : 'Trabajo no encontrado.'}</p></div>;
 
     const cfg = estadoCfg(trabajo.estado);
 
@@ -172,6 +187,20 @@ const TrabajoDetallePage: React.FC = () => {
                     </div>
                 </div>
             </div>
+            {confirmarSri && !confirmada && currentUser && (
+                <ConfirmarOrdenSriModal
+                    trabajo={trabajo}
+                    cliente={cliente}
+                    currentUser={currentUser}
+                    onClose={cerrarConfirmacion}
+                    onConfirmada={(t) => { setTrabajo(t); setConfirmada(true); cerrarConfirmacion(); }}
+                />
+            )}
+            {confirmada && (
+                <div role="status" style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 250, ...S.card, padding: '12px 16px', fontSize: 13, color: C.success, fontWeight: 600 }}>
+                    Orden confirmada. Ya está lista en Órdenes.
+                </div>
+            )}
             {despachoAbierto && (
                 <ModalDespachoEntrega
                     isOpen={despachoAbierto}

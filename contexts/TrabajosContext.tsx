@@ -69,6 +69,8 @@ interface TrabajosContextType {
   updateTrabajoEvidencia: (id: string, url: string) => Promise<void>;
   registerRetiro: (id: string, pagoFinal: number, user: string, fotoRetiroUrl?: string, notasEntrega?: string) => Promise<Trabajo>;
   registrarAbono: (id: string, monto: number, user: string) => Promise<Trabajo>;
+  /** Orden creada por la extensión: el operador confirma el abono inicial y la actividad. */
+  confirmarOrdenSri: (id: string, datos: { abono: number; actividad: string }, user: string) => Promise<Trabajo>;
   aprobarArte: (id: string) => Promise<Trabajo>;
   getClientDebt: (clienteId: string) => number;
 }
@@ -341,6 +343,20 @@ export const TrabajosProvider: React.FC<{ children: ReactNode }> = ({ children }
     return mapped;
   };
 
+  const confirmarOrdenSri = async (id: string, datos: { abono: number; actividad: string }, user: string): Promise<Trabajo> => {
+    const actual = trabajos.find(t => t.id === id);
+    if (!actual) throw new Error('Orden no encontrada');
+    const abono = Math.round(Math.min(Math.max(datos.abono || 0, 0), actual.total || 0) * 100) / 100;
+    const saldo = Math.round(Math.max((actual.total || 0) - abono, 0) * 100) / 100;
+    const { data, error } = await supabase.from('trabajos')
+      .update({ abono, saldo, actividad_seleccionada: datos.actividad.trim().toUpperCase(), actualizado_por: user })
+      .eq('id', id).select().single();
+    if (error) throw error;
+    const mapped = mapDBTrabajo(data);
+    setTrabajos(prev => prev.map(t => t.id === id ? mapped : t));
+    return mapped;
+  };
+
   const updateTrabajoPhoto = async (id: string, url: string) => {
     const { error } = await supabase.from('trabajos').update({ foto_original_url: url }).eq('id', id);
     if (error) throw error;
@@ -441,7 +457,7 @@ export const TrabajosProvider: React.FC<{ children: ReactNode }> = ({ children }
   return (
     <TrabajosContext.Provider value={{
       trabajos, loading, fetchTrabajos, addTrabajo, updateTrabajoStatus,
-      updateTrabajoPhoto, updateTrabajoEvidencia, registerRetiro, registrarAbono, aprobarArte, getClientDebt,
+      updateTrabajoPhoto, updateTrabajoEvidencia, registerRetiro, registrarAbono, confirmarOrdenSri, aprobarArte, getClientDebt,
       realtimeEstado, ultimaSync,
     }}>
       {children}

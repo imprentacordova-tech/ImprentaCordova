@@ -11,6 +11,7 @@ type Flujo = {
   armarTrabajoPayload: (orden: Record<string, unknown>, clienteId: string | null) => Record<string, unknown>;
   detectarAceptacion: (texto: string) => boolean;
   esc: (texto: unknown) => string;
+  urlConfirmacionPanel: (id: unknown) => string | null;
 };
 
 let P: Flujo;
@@ -100,5 +101,18 @@ describe('esc — datos leídos del SRI nunca se inyectan como HTML', () => {
   it('tolera null y números', () => {
     expect(P.esc(null)).toBe('');
     expect(P.esc(13)).toBe('13');
+  });
+});
+
+describe('urlConfirmacionPanel — al terminar, la orden se abre en la web para confirmarla', () => {
+  it('arma la ruta de la orden con ?confirmar=sri', () => {
+    expect(P.urlConfirmacionPanel('8f1c2d3e-0000-4abc-9def-123456789abc'))
+      .toBe('https://www.imprentacordova.net/#/trabajos/8f1c2d3e-0000-4abc-9def-123456789abc?confirmar=sri');
+  });
+  it('rechaza ids vacíos o con caracteres raros (no se abre cualquier dirección)', () => {
+    expect(P.urlConfirmacionPanel(null)).toBeNull();
+    expect(P.urlConfirmacionPanel('')).toBeNull();
+    expect(P.urlConfirmacionPanel('../login')).toBeNull();
+    expect(P.urlConfirmacionPanel('a?b=c')).toBeNull();
   });
 });

@@ -1743,6 +1743,16 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
       // pantalla no vuelve a crear la orden.
       const resultado = await registrarOrden(immediateOrder, { serie: finalData.cordovaSerie || '' });
 
+      // Orden creada (o ya existente): se abre en el panel para confirmar solo
+      // abono, celular y actividad. El cajón lateral queda como respaldo.
+      const urlPanel = (resultado.estado === 'registrada' || resultado.estado === 'duplicada')
+        ? CordovaParseo.urlConfirmacionPanel(currentSyncedTrabajoId) : null;
+      if (urlPanel && config.flow_volver_panel !== false) {
+        showCordovaToastHud('Orden creada. Abriendo la web de la imprenta para confirmar abono, celular y actividad…');
+        chrome.runtime.sendMessage({ action: 'abrirPanelOrden', url: urlPanel });
+        return;
+      }
+
       if (resultado.estado === 'registrada') {
         showCordovaToastHud(`⚡ Orden Sincronizada en la Web • RUC: ${immediateOrder.clientRuc}`);
       } else if (resultado.estado === 'duplicada') {
