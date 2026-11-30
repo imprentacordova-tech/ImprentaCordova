@@ -230,6 +230,5 @@ export function exportLogAsCSV(entries: ActivityEntry[]): string {
   return [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
 }
 
-export async function clearLog(): Promise<void> {
-  await supabase.from('activity_log').delete().neq('id', '0'); // Dangerous but requested
-}
+// clearLog() se eliminó: el registro de actividad no se puede borrar desde el navegador
+// (ver supabase/PRODUCCION_registro_inborrable.sql).

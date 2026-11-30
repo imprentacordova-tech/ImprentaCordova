@@ -1,9 +1,9 @@
-import React, { Suspense, useEffect } from 'react';
-import { HashRouter, Routes, Route, Navigate, Outlet, useSearchParams } from 'react-router-dom';
+import React, { Suspense } from 'react';
+import { HashRouter, Routes, Route, Navigate, Outlet, useSearchParams, useLocation } from 'react-router-dom';
 import { rutaDeVuelta } from './services/sesion';
+import { puedeVer } from './services/permisos';
 import { useAuth } from './contexts/AuthContext';
 import Layout from './components/Layout';
-import { purgeOldEntries } from './services/activityLogService';
 import { Loader2Icon } from './components/Icons';
 
 // ── Lazy-loaded Public Pages ─────────────────────────────────────────────
@@ -11,7 +11,6 @@ const VisualLanding = React.lazy(() => import('./pages/VisualLanding'));
 const LoginPage = React.lazy(() => import('./pages/Login'));
 const TrackingPage = React.lazy(() => import('./pages/Tracking'));
 const VitrinaPage = React.lazy(() => import('./pages/Vitrina'));
-const PanelInternoPage = React.lazy(() => import('./pages/PanelInterno'));
 const RecuperarAccesoPage = React.lazy(() => import('./pages/RecuperarAcceso'));
 const SolicitarOnlinePage = React.lazy(() => import('./pages/SolicitarOnline'));
 
@@ -55,17 +54,38 @@ const PageLoader = () => (
 );
 
 // ── Protected Route ──────────────────────────────────────────────────────
+const irAlLogin = (pathname: string, search: string) =>
+  <Navigate to={`/login?volver=${encodeURIComponent(pathname + search)}`} replace />;
+
+const SinPermiso: React.FC = () => (
+  <div style={{ padding: 48, textAlign: 'center' }}>
+    <h1 style={{ fontSize: 20, fontWeight: 700, color: '#0A1140', margin: '0 0 8px' }}>No tenés acceso a esta sección</h1>
+    <p style={{ fontSize: 14, color: '#6B7590', margin: '0 0 20px' }}>Si la necesitás, pedile a un administrador que cambie tu rol.</p>
+    <a href="#/dashboard" style={{ color: '#16309B', fontWeight: 700 }}>Volver al panel</a>
+  </div>
+);
+
 const ProtectedRoute: React.FC = () => {
   const { user, loading } = useAuth();
-  
+  const { pathname, search } = useLocation();
+
   if (loading) return <PageLoader />;
-  if (!user) return <Navigate to="/login" replace />;
-  
+  if (!user) return irAlLogin(pathname, search);
+
   return (
     <Layout>
-      <Outlet context={{ currentUser: user }} />
+      {puedeVer(user.rol, pathname) ? <Outlet context={{ currentUser: user }} /> : <SinPermiso />}
     </Layout>
   );
+};
+
+/** Hojas para imprimir (sin menú): igual piden sesión, porque muestran datos de clientes. */
+const ProtectedPrint: React.FC = () => {
+  const { user, loading } = useAuth();
+  const { pathname, search } = useLocation();
+  if (loading) return <PageLoader />;
+  if (!user) return irAlLogin(pathname, search);
+  return <Outlet context={{ currentUser: user }} />;
 };
 
 // ── Login: si ya hay sesión, vuelve a donde estaba (p. ej. tras una sesión vencida) ──
@@ -77,10 +97,6 @@ const LoginGate: React.FC = () => {
 
 // ── Main App ─────────────────────────────────────────────────────────────
 const App: React.FC = () => {
-  useEffect(() => {
-    purgeOldEntries();
-  }, []);
-
   return (
     <HashRouter>
       <Suspense fallback={<PageLoader />}>
@@ -93,10 +109,8 @@ const App: React.FC = () => {
           <Route path="/tracking" element={<TrackingPage />} />
           <Route path="/solicitar" element={<SolicitarOnlinePage />} />
 
-          {/* Panel Interno — importado de Claude Design (Panel-Interno.dc.html) */}
-          <Route path="/panel-interno" element={<PanelInternoPage />} />
-
-          {/* Internal Print Views (No Layout) */}
+          {/* Hojas para imprimir (sin menú, con sesión) */}
+          <Route element={<ProtectedPrint />}>
           <Route path="/nota-de-venta/:trabajoId" element={<NotaDeVentaPage />} />
           <Route path="/solicitud-impresion/:trabajoId" element={<SolicitudImpresionPage />} />
           <Route path="/solicitud-impresion" element={<SolicitudImpresionPage />} />
@@ -105,6 +119,7 @@ const App: React.FC = () => {
           <Route path="/recibo-epson/:trabajoId" element={<ReciboEpsonPage />} />
           <Route path="/recibo-epson" element={<ReciboEpsonPage />} />
           <Route path="/recibo-comercial/:trabajoId" element={<ReciboEpsonPage />} />
+          </Route>
 
           {/* Protected Administration Routes */}
           <Route element={<ProtectedRoute />}>

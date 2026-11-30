@@ -12,6 +12,7 @@ import { ModalArqueoCaja } from './dashboard/ModalArqueoCaja';
 import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 import { C } from './panelTheme';
 import { buildNavGroups, PAGE_TITLES } from './layout/navModel';
+import { puedeVer } from '../services/permisos';
 import { SidebarContent } from './layout/SidebarContent';
 import { despertarBackend } from '../services/backendApi';
 import { solicitudesWebService } from '../services/solicitudesWebService';
@@ -97,7 +98,10 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
     }, [authLogout, navigate, location.pathname, location.search]);
 
     const isAdmin = !!user && (user.rol === 'Admin' || (user.rol as string) === 'root');
-    const navGroups = useMemo(() => buildNavGroups(isAdmin), [isAdmin]);
+    // El menú muestra solo lo que el rol puede abrir (las rutas se protegen igual en App.tsx).
+    const navGroups = useMemo(() => buildNavGroups(isAdmin)
+        .map(g => ({ ...g, items: g.items.filter(i => i.path.endsWith('.zip') || puedeVer(user?.rol, i.path)) }))
+        .filter(g => g.items.length > 0), [isAdmin, user?.rol]);
 
     const badges = useMemo<Record<string, number>>(() => {
         if (!trabajos) return {};
