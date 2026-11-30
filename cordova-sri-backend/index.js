@@ -127,6 +127,8 @@ app.get('/ping', (req, res) => {
 const { firmarSesion, verificarSesion } = require('./auth');
 const { evaluarLogin, LimitadorIntentos } = require('./loginRules');
 const limitadorLogin = new LimitadorIntentos(5, 10 * 60 * 1000);
+const { cifrarClave } = require('./claves');
+const { validarUsuario, filaPublica, nombreRepetido, COLUMNAS_PUBLICAS } = require('./usuariosRules');
 
 app.post('/api/v1/auth/login', async (req, res) => {
     const secreto = process.env.SESSION_SECRET;
@@ -155,6 +157,11 @@ app.post('/api/v1/auth/login', async (req, res) => {
             return res.status(401).json({ error: mensaje });
         }
         limitadorLogin.exito(clave);
+        // Último acceso y, si la contraseña seguía en texto plano, se guarda cifrada.
+        const cambios = { ultimo_acceso: new Date().toISOString() };
+        if (resultado.cifrar) cambios.password = cifrarClave(password);
+        supabaseRest('patch', `users?id=eq.${encodeURIComponent(resultado.user.id)}`, cambios)
+            .catch((e) => console.warn('[Auth] No se pudo actualizar el usuario:', e.message));
         const token = firmarSesion({ sub: resultado.user.id, nombre: resultado.user.nombre, rol: resultado.user.rol }, secreto);
         supabaseRest('post', 'activity_log', {
             user_name: resultado.user.nombre, rol: resultado.user.rol, action: 'LOGIN',
@@ -164,6 +171,49 @@ app.post('/api/v1/auth/login', async (req, res) => {
     } catch (err) {
         console.error('[Auth] Error en login:', err.message);
         return res.status(err.statusCode || 500).json({ error: 'No se pudo validar el usuario. Intentá de nuevo.' });
+    }
+});
+
+// ── Gestión de usuarios (solo administradores) ─────────────────────────────
+// Reemplaza la lectura/escritura directa de `users` con la clave pública, que dejaba
+// ver las contraseñas a cualquiera. Las contraseñas se guardan cifradas (claves.js).
+app.get('/api/v1/usuarios', requireSession, requireAdmin, async (req, res) => {
+    try {
+        const r = await supabaseRest('get', `users?select=${COLUMNAS_PUBLICAS}&order=nombre.asc`);
+        res.json({ usuarios: (Array.isArray(r.data) ? r.data : []).map(filaPublica) });
+    } catch (error) {
+        responderErrorDatos(res, error, 'Usuarios Listar');
+    }
+});
+
+app.post('/api/v1/usuarios/guardar', requireSession, requireAdmin, async (req, res) => {
+    try {
+        const id = req.body?.id ? String(req.body.id) : null;
+        const todos = await supabaseRest('get', `users?select=id,nombre,password`);
+        const filas = Array.isArray(todos.data) ? todos.data : [];
+        const actual = id ? filas.find(f => f.id === id) || null : null;
+        if (id && !actual) return res.status(404).json({ error: 'Ese usuario ya no existe.' });
+
+        const v = validarUsuario(req.body, req.operador, actual);
+        if (!v.ok) return res.status(400).json({ error: v.error });
+        if (nombreRepetido(filas, v.fila.nombre, id)) {
+            return res.status(409).json({ error: 'Ya hay otro usuario con ese nombre. Usá uno distinto (el login es por nombre).' });
+        }
+
+        const r = id
+            ? await supabaseRest('patch', `users?id=eq.${encodeURIComponent(id)}&select=${COLUMNAS_PUBLICAS}`, v.fila)
+            : await supabaseRest('post', `users?select=${COLUMNAS_PUBLICAS}`, v.fila);
+        const guardado = Array.isArray(r.data) ? r.data[0] : null;
+        supabaseRest('post', 'activity_log', {
+            user_name: req.operador.nombre, rol: req.operador.rol,
+            action: id ? 'USUARIO_MODIFICADO' : 'USUARIO_CREADO',
+            details: `${id ? 'Modificó' : 'Creó'} a ${v.fila.nombre}${v.fila.password ? ' (con contraseña nueva)' : ''}`,
+            module: 'Seguridad',
+        }).catch(() => {});
+        res.json({ usuario: guardado ? filaPublica(guardado) : null });
+    } catch (error) {
+        if (error.response?.status === 409) return res.status(409).json({ error: 'Ese correo ya lo usa otro usuario.' });
+        responderErrorDatos(res, error, 'Usuarios Guardar');
     }
 });
 

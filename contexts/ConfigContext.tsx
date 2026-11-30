@@ -38,13 +38,14 @@ export const ConfigProvider: React.FC<{ children: ReactNode }> = ({ children }) 
         supabase.from('sri_credentials').select('*').order('ruc'),
         supabase.from('proveedores').select('*').order('nombre'),
         supabase.from('tareas_proveedor').select('*'),
-        supabase.from('users').select('*'),
+        // Sin `password`: esta lista se carga para todos los operadores.
+        supabase.from('users').select('id,nombre,email,rol,estado,avatar,ultimo_acceso'),
       ]);
       if (configRes.data) setConfig(configRes.data.data);
       if (sriRes.data) setSriCredentials(sriRes.data);
       if (provRes.data) setProveedores(provRes.data as Proveedor[]);
       if (tareasRes.data) setTareas(tareasRes.data as TareaProveedor[]);
-      if (usersRes.data) setUsers(usersRes.data);
+      if (usersRes.data) setUsers(usersRes.data.map(u => ({ ...u, ultimoAcceso: u.ultimo_acceso })) as User[]);
     } catch (err) {
       console.error('[ConfigContext] Error fetching:', err);
     } finally {

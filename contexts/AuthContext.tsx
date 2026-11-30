@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { User } from '../types';
 import { supabase } from '../services/supabase';
+import { verificarClave } from '../services/claves';
 import { loginBackend, BackendError, despertarBackend } from '../services/backendApi';
 import { sesion, debeUsarRespaldo, respaldoHabilitado, compartirSesionConExtension, escucharPuenteExtension, sesionServidorPerdida } from '../services/sesion';
 
@@ -127,7 +128,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       if (validUser) {
         // User found in database
-        if (validUser.require_password && validUser.password !== password) {
+        if (validUser.require_password && !(await verificarClave(validUser.password, password))) {
           return { success: false, error: 'Contraseña incorrecta' };
         }
         matchedUser = {

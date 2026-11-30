@@ -44,6 +44,8 @@ interface BackendFetchOptions {
   timeoutMs?: number;
   /** Etiqueta corta para los logs de consola. */
   etiqueta?: string;
+  /** GET no manda cuerpo. Por defecto POST. */
+  metodo?: 'GET' | 'POST';
 }
 
 /**
@@ -54,7 +56,7 @@ interface BackendFetchOptions {
 export async function backendFetch<T = unknown>(
   path: string,
   body: unknown,
-  { timeoutMs = 30000, etiqueta = 'Backend' }: BackendFetchOptions = {}
+  { timeoutMs = 30000, etiqueta = 'Backend', metodo = 'POST' }: BackendFetchOptions = {}
 ): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -62,12 +64,12 @@ export async function backendFetch<T = unknown>(
   const token = sesion.token();
   try {
     const res = await fetch(`${BACKEND_URL}${path}`, {
-      method: 'POST',
+      method: metodo,
       headers: {
-        'Content-Type': 'application/json',
+        ...(metodo === 'POST' ? { 'Content-Type': 'application/json' } : {}),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(body),
+      body: metodo === 'POST' ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
 

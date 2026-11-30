@@ -1,29 +1,29 @@
 /**
  * Reglas puras del login de operadores (sin red ni Express) — ver test/loginRules.test.js.
  */
-const crypto = require('node:crypto');
+const { verificarClave, necesitaCifrar } = require('./claves');
 
-const iguales = (a, b) => {
-    const x = Buffer.from(String(a));
-    const y = Buffer.from(String(b));
-    return x.length === y.length && crypto.timingSafeEqual(x, y);
-};
+const esRolAdmin = (rol) => ['admin', 'root'].includes(String(rol || '').toLowerCase());
 
 /**
  * @param {{id,nombre,rol,estado,password,require_password}|null} u fila de `users`
- * @returns {{ok:true,user:{id,nombre,rol}} | {ok:false,motivo:'NO_EXISTE'|'INACTIVO'|'CLAVE'|'ADMIN_SIN_CLAVE'}}
+ * @returns {{ok:true,user:{id,nombre,rol},cifrar:boolean} | {ok:false,motivo:'NO_EXISTE'|'INACTIVO'|'CLAVE'|'ADMIN_SIN_CLAVE'}}
+ *   `cifrar`: la contraseña era correcta pero estaba en texto plano → guardarla cifrada.
  */
 function evaluarLogin(u, passwordIngresada) {
     if (!u) return { ok: false, motivo: 'NO_EXISTE' };
     if (u.estado !== 'Activo') return { ok: false, motivo: 'INACTIVO' };
-    const esAdmin = String(u.rol || '').toLowerCase() === 'admin' || String(u.rol || '').toLowerCase() === 'root';
     if (!u.require_password) {
         // Un Admin sin contraseña es la puerta abierta de hoy: no se le emite sesión.
-        if (esAdmin) return { ok: false, motivo: 'ADMIN_SIN_CLAVE' };
-    } else if (!u.password || !iguales(u.password, passwordIngresada || '')) {
+        if (esRolAdmin(u.rol)) return { ok: false, motivo: 'ADMIN_SIN_CLAVE' };
+    } else if (!u.password || !verificarClave(u.password, passwordIngresada || '')) {
         return { ok: false, motivo: 'CLAVE' };
     }
-    return { ok: true, user: { id: u.id, nombre: u.nombre, rol: u.rol } };
+    return {
+        ok: true,
+        user: { id: u.id, nombre: u.nombre, rol: u.rol },
+        cifrar: Boolean(u.require_password) && necesitaCifrar(u.password),
+    };
 }
 
 /** Intentos fallidos por clave (ip|nombre) en una ventana deslizante. En memoria: se reinicia con el proceso. */
@@ -49,4 +49,4 @@ class LimitadorIntentos {
     }
 }
 
-module.exports = { evaluarLogin, LimitadorIntentos };
+module.exports = { evaluarLogin, LimitadorIntentos, esRolAdmin };
