@@ -1,7 +1,7 @@
 # TABLERO — Imprenta Córdova · Versión final
 
 **Meta:** sistema listo para operar el **lunes 7 de diciembre de 2026**.
-**Avance global: 76 %** (sitio público 72 % · panel interno 70 % · extensión 72 %). Auditoría del 30-nov hecha con 3 agentes.
+**Avance global: 79 %** (sitio público 72 % · panel interno 70 % · extensión 72 %). Auditoría del 30-nov hecha con 3 agentes.
 
 Regla: cada día se cierra con tests + build en verde, cambios subidos y este tablero actualizado.
 
@@ -54,3 +54,4 @@ Inventario completo de pantallas y botones (46 pantallas, 207 botones, con % de 
 ## Registro
 - **30-nov** — Contraseñas de operadores cifradas y Gestión de Usuarios por el servidor (commit `502519c`). Auditoría completa. Fotos de solicitudes reales quitadas del historial de GitHub.
 - **1-dic** — Día 2: permisos reales por rol (Operador no entra a Usuarios, Auditoría, Configuración ni Flujo de Caja; Diseñador tampoco a Cobros ni Facturación), hojas de impresión con sesión, maqueta `/panel-interno` borrada (1.340 líneas), la página pública ya no borra el registro de actividad en cada visita. Inventario de 46 pantallas y 207 botones.
+- **1-dic** — Día 3 (parte 1), pedido del dueño «la extensión es muy sensible»: extensión v3.1.0 en **modo profesional**. Asistido de fábrica (cada paso con botón «Continuar» / «Detener»); solo actúa si el operador tocó «Iniciar solicitud»; elegir cantidad ya no arranca nada; el envío final al SRI siempre pide confirmación con resumen (cliente, RUC, documento, hojas). 6 tests nuevos que lo vigilan.

@@ -109,8 +109,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (result.cordovaAutoPilot !== undefined) {
         autoPilotSwitch.checked = result.cordovaAutoPilot;
       } else {
-        chrome.storage.local.set({ cordovaAutoPilot: true });
-        autoPilotSwitch.checked = true;
+        // De fábrica: asistido (cada paso se confirma).
+        chrome.storage.local.set({ cordovaAutoPilot: false });
+        autoPilotSwitch.checked = false;
       }
 
       // Auto Suggest

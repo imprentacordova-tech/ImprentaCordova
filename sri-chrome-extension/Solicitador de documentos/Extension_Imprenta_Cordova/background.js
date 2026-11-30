@@ -93,7 +93,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
       cordovaDocType: String(payload.docType || '1'),
       cordova_suggested: true,
       cordova_est_selected: false,
-      cordovaAutoPilot: true,
+      // El modo (asistido/automático) lo elige el operador; no se fuerza acá.
       cordovaClientRuc: payload.ruc || '',
       cordovaClientName: (payload.name || '').toUpperCase(),
       cordovaDireccion: payload.direccion || '',

@@ -182,9 +182,112 @@ function showCordovaAlert(title, message, isFinal = false, onConfirm = null, aut
     return;
   }
 
-  showCordovaToastHud(`💡 ${title}`);
-  if (onConfirm) setTimeout(() => onConfirm(), 350);
+  // Modo asistido: el paso espera a que el operador toque «Continuar».
+  if (onConfirm) {
+    mostrarPasoConfirmable({ titulo: title, lineas: [String(message || '').replace(/<[^>]*>?/gm, '')], onContinuar: onConfirm });
+  } else {
+    showCordovaToastHud(title);
+  }
 }
+
+// -------------------------------------------------------------
+// MODO PROFESIONAL: nada se envía al SRI sin que el operador lo confirme
+// -------------------------------------------------------------
+// Antes el "piloto" venía encendido de fábrica, arrancaba con solo abrir una
+// página del portal y el modo guiado avanzaba solo a los 0,35 s. Ahora:
+//   · Asistido (por defecto): cada paso espera el botón «Continuar».
+//   · Automático: avanza solo, PERO el envío final siempre pide confirmación.
+//   · Solo actúa si el operador inició una solicitud (cordova_suggested).
+
+/** Tarjeta fija con botones. Todo el texto va con textContent (nada de HTML del SRI). */
+function mostrarPasoConfirmable({ titulo, lineas = [], textoBoton = 'Continuar', peligro = false, onContinuar, onCancelar }) {
+  const previa = document.getElementById('cordova-paso-card');
+  if (previa) previa.remove();
+
+  const card = document.createElement('div');
+  card.id = 'cordova-paso-card';
+  card.setAttribute('role', 'dialog');
+  card.setAttribute('aria-label', titulo);
+  card.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:2147483647;width:340px;background:#fff;' +
+    'border:1px solid #D7DDF0;border-radius:14px;box-shadow:0 18px 50px rgba(10,17,64,.25);font-family:system-ui,Segoe UI,Arial,sans-serif;overflow:hidden;';
+
+  const cab = document.createElement('div');
+  cab.style.cssText = `padding:12px 16px;background:${peligro ? '#0A1140' : '#FAFBFF'};color:${peligro ? '#fff' : '#0A1140'};` +
+    'font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px;border-bottom:1px solid #EEF0F8;';
+  const logo = document.createElement('img');
+  logo.src = chrome.runtime.getURL('icons/icon128.png');
+  logo.alt = '';
+  logo.style.cssText = 'width:18px;height:18px;border-radius:4px;';
+  const tt = document.createElement('span');
+  tt.textContent = titulo;
+  cab.append(logo, tt);
+
+  const cuerpo = document.createElement('div');
+  cuerpo.style.cssText = 'padding:12px 16px;font-size:13px;color:#3C4763;line-height:1.5;';
+  lineas.filter(Boolean).forEach(l => {
+    const p = document.createElement('div');
+    p.textContent = l;
+    cuerpo.appendChild(p);
+  });
+
+  const pie = document.createElement('div');
+  pie.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;padding:0 16px 14px;';
+  const cancelar = document.createElement('button');
+  cancelar.type = 'button';
+  cancelar.textContent = 'Detener';
+  cancelar.style.cssText = 'min-height:40px;padding:0 14px;border-radius:10px;border:1px solid #D7DDF0;background:#fff;color:#3C4763;font-weight:600;cursor:pointer;';
+  const seguir = document.createElement('button');
+  seguir.type = 'button';
+  seguir.textContent = textoBoton;
+  seguir.style.cssText = `min-height:40px;padding:0 16px;border-radius:10px;border:none;background:${peligro ? '#C9A227' : '#16309B'};` +
+    `color:${peligro ? '#0A1140' : '#fff'};font-weight:700;cursor:pointer;`;
+  pie.append(cancelar, seguir);
+
+  card.append(cab, cuerpo, pie);
+  document.body.appendChild(card);
+  seguir.focus();
+
+  let usado = false;
+  seguir.addEventListener('click', () => {
+    if (usado) return;              // doble clic = un solo envío
+    usado = true;
+    seguir.disabled = true;
+    seguir.textContent = 'Procesando…';
+    card.remove();
+    onContinuar && onContinuar();
+  });
+  cancelar.addEventListener('click', () => {
+    card.remove();
+    if (onCancelar) onCancelar(); else detenerSolicitud();
+  });
+}
+
+/** Corta la solicitud en curso: el portal queda como si la extensión no estuviera. */
+function detenerSolicitud() {
+  desactivarAutomatizacion();
+  chrome.storage.local.remove(['cordova_suggested', 'cordova_est_selected']);
+  showCordovaToastHud('Solicitud detenida. Podés seguir a mano en el portal.');
+}
+
+/** Último paso (elegir la imprenta = la solicitud queda enviada al SRI): SIEMPRE se confirma. */
+function confirmarEnvioFinal(docName, blocks, onEnviar) {
+  chrome.storage.local.get(['cordovaClientRuc', 'cordovaClientName', 'cordovaNumeracion'], (d) => {
+    mostrarPasoConfirmable({
+      titulo: 'Confirmar envío de la solicitud al SRI',
+      lineas: [
+        `Cliente: ${d.cordovaClientName || '—'}`,
+        `RUC: ${d.cordovaClientRuc || '—'}`,
+        `Documento: ${docName} · ${blocks} hojas`,
+        d.cordovaNumeracion ? `Numeración: ${d.cordovaNumeracion}` : '',
+        'Al confirmar, la solicitud queda enviada a la imprenta en el SRI.',
+      ],
+      textoBoton: 'Enviar solicitud',
+      peligro: true,
+      onContinuar: onEnviar,
+    });
+  });
+}
+
 
 // Utility: Briefly highlight element being acted on
 function highlightSRIElement(el) {
@@ -224,7 +327,8 @@ function showStepSuggestionBanner(simulacion) {
     }
 
     const blocks = config.cordovaBlocks || 100;
-    const autoPilot = config.cordovaAutoPilot !== undefined ? config.cordovaAutoPilot : true;
+    const autoPilot = config.cordovaAutoPilot === true;
+    const enCurso = config.cordova_suggested === true;
     const isMinimized = !!config.cordova_hud_minimized;
 
     let stepNum = 1;
@@ -268,9 +372,9 @@ function showStepSuggestionBanner(simulacion) {
     }
     stepperHtml += `</div>`;
 
-    const badgeText = autoPilot 
-      ? `<span class="cordova-beacon-dot"></span> ⚡ AUTO-PILOTO` 
-      : `<span class="cordova-beacon-dot"></span> 💡 GUIADO`;
+    const badgeText = autoPilot
+      ? `<span class="cordova-beacon-dot"></span> Automático`
+      : `<span class="cordova-beacon-dot"></span> Asistido`;
 
     banner.innerHTML = `
       <div class="cordova-banner-trigger" id="cdv-trigger-header">
@@ -295,8 +399,12 @@ function showStepSuggestionBanner(simulacion) {
         </div>
 
         <div class="cordova-banner-pills">
-          <button class="cordova-pill-btn ${autoPilot ? 'highlight' : ''}" id="cdv-toggle-pilot">
-            ${autoPilot ? '⏸ Pausar' : '▶ Reanudar'}
+          <button class="cordova-pill-btn highlight" id="cdv-iniciar" title="Muestra un resumen y pide confirmación">
+            ${enCurso ? 'Reiniciar solicitud' : `Iniciar solicitud (${blocks} hojas)`}
+          </button>
+          ${enCurso ? '<button class="cordova-pill-btn" id="cdv-detener">Detener</button>' : ''}
+          <button class="cordova-pill-btn" id="cdv-toggle-pilot" title="Asistido: confirmás cada paso. Automático: avanza solo, pero el envío final siempre se confirma.">
+            Modo: ${autoPilot ? 'Automático' : 'Asistido'}
           </button>
           ${url.includes('confirmar-cantidades.jspa') ? '<button class="cordova-pill-btn highlight" id="cdv-btn-buscar8634" title="Marcar Por Código, escribir 8634 y Buscar">🔎 Buscar 8634</button>' : ''}
           <button class="cordova-pill-btn ${blocks === 25 ? 'highlight' : ''}" data-val="25">25h</button>
@@ -306,7 +414,7 @@ function showStepSuggestionBanner(simulacion) {
           <button class="cordova-pill-btn ${blocks === 500 ? 'highlight' : ''}" data-val="500">5 Blocks</button>
           <div class="cordova-banner-custom">
             <input type="number" id="cdv-custom-val" placeholder="Hojas" value="${blocks}" min="1">
-            <button id="cdv-custom-btn">Ir</button>
+            <button id="cdv-custom-btn">Usar</button>
           </div>
         </div>
       </div>
@@ -347,13 +455,17 @@ function showStepSuggestionBanner(simulacion) {
       });
     }
 
-    // Start / Change quantity
+    // Elegir cantidad NO arranca nada: solo la deja lista.
+    const elegirCantidad = (newBlocks) => {
+      chrome.storage.local.set({ cordovaBlocks: newBlocks }, () => showStepSuggestionBanner(simulacion));
+    };
+
+    // Arrancar: solo con el botón «Iniciar solicitud» y después de confirmar.
     const startAutomation = (newBlocks) => {
-      chrome.storage.local.set({ 
-        cordovaBlocks: newBlocks, 
-        cordova_suggested: true, 
+      chrome.storage.local.set({
+        cordovaBlocks: newBlocks,
+        cordova_suggested: true,
         cordova_est_selected: false,
-        cordovaAutoPilot: true 
       }, () => {
         if (!url.includes('inicio-contribuyente.jspa')) {
           window.location.href = '/facturacion-internet/preimpresos/inicio-contribuyente.jspa';
@@ -367,7 +479,7 @@ function showStepSuggestionBanner(simulacion) {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const val = parseInt(e.currentTarget.getAttribute('data-val'), 10);
-        startAutomation(val);
+        elegirCantidad(val);
       });
     });
 
@@ -377,13 +489,42 @@ function showStepSuggestionBanner(simulacion) {
       customBtn.addEventListener('click', (e) => {
         e.stopPropagation();
         const val = parseInt(customInput.value, 10);
-        if (val > 0) startAutomation(val);
+        if (val > 0) elegirCantidad(val);
       });
       customInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') {
           const val = parseInt(customInput.value, 10);
-          if (val > 0) startAutomation(val);
+          if (val > 0) elegirCantidad(val);
         }
+      });
+    }
+
+    const iniciarBtn = banner.querySelector('#cdv-iniciar');
+    if (iniciarBtn) {
+      iniciarBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const tipo = (typeof CORDOVA_DOC_TYPES !== 'undefined' ? CORDOVA_DOC_TYPES : [])
+          .find(d => d.codigo === String(config.cordovaDocType || '1'));
+        const nombreDoc = tipo ? tipo.nombre : 'Documentos';
+        mostrarPasoConfirmable({
+          titulo: 'Iniciar solicitud en el SRI',
+          lineas: [
+            `Documento: ${nombreDoc}`,
+            `Cantidad: ${blocks} hojas`,
+            `Modo: ${autoPilot ? 'Automático (el envío final igual se confirma)' : 'Asistido (confirmás cada paso)'}`,
+          ],
+          textoBoton: 'Iniciar',
+          onContinuar: () => startAutomation(blocks),
+          onCancelar: () => {},
+        });
+      });
+    }
+    const detenerBtn = banner.querySelector('#cdv-detener');
+    if (detenerBtn) {
+      detenerBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        detenerSolicitud();
+        showStepSuggestionBanner(simulacion);
       });
     }
 
@@ -1217,7 +1358,7 @@ function showCordovaSuccessModal(finalData, blocks) {
 chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType', 'cordova_suggested', 'cordova_est_selected', 'current_session_ruc', 'flow_select_est', 'flow_fill_qty', 'flow_buscar', 'flow_metodo', 'flow_select_imprenta', 'flow_directo', 'flow_volver_web', 'flow_mostrar_drawer', 'flow_simulacion'], async (config) => {
   const url = window.location.href;
   const blocks = config.cordovaBlocks || 100;
-  const autoPilot = config.cordovaAutoPilot !== undefined ? config.cordovaAutoPilot : true;
+  const autoPilot = config.cordovaAutoPilot === true;
   const docType = config.cordovaDocType || "1";
   const docNames = {
     "0": "Facturas",
@@ -1267,11 +1408,12 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
     showStepSuggestionBanner(config.flow_simulacion === true);
   }
 
-  if (!autoPilot) return;
+  // Sin una solicitud iniciada por el operador, la extensión no toca el portal
+  // (antes bastaba con abrir una de estas páginas para que avanzara sola).
+  if (config.cordova_suggested !== true) return;
 
-  // El piloto automático está encendido Y estamos parados en un paso del flujo:
-  // recién ahí se permiten los diálogos auto-aceptados (ver overrides.js).
-  if (esPasoAutomatizado(url)) activarAutomatizacion();
+  // Solo en modo automático los diálogos del portal se aceptan solos (overrides.js).
+  if (autoPilot && esPasoAutomatizado(url)) activarAutomatizacion();
 
   // Paso 2: Selección de Establecimiento Contribuyente
   if (url.includes('inicio-contribuyente.jspa') && config.cordova_suggested) {
@@ -1317,8 +1459,11 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
         if (config.flow_simulacion === true) {
           showCordovaToastHud('🧪 Simulación: elegiría el establecimiento (no envío).');
         } else {
-          chrome.storage.local.set({ cordova_est_selected: true });
-          row.click();
+          const filaEst = row;
+          showCordovaAlert('Elegir establecimiento', `Establecimiento ${nombreComercial || 'principal'} de ${razonText || rucText || 'este contribuyente'}.`, false, () => {
+            chrome.storage.local.set({ cordova_est_selected: true });
+            filaEst.click();
+          }, autoPilot);
         }
       }
     } catch(e) {
@@ -1335,7 +1480,7 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
       if (!docInput) {
         // El flujo se detiene acá: devolvemos los diálogos del portal al operador.
         desactivarAutomatizacion();
-        chrome.storage.local.set({ cordovaAutoPilot: false });
+        chrome.storage.local.remove(['cordova_suggested', 'cordova_est_selected']);
         if (docType === "1") {
           showCordovaAlert(
             'Régimen Diferente Detectado',
@@ -1412,12 +1557,7 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
 
       await waitForElement('input[type="radio"][name="FR"]', 8000).catch(() => null);
 
-      showCordovaAlert(
-        'Buscando Imprenta',
-        metodo === 'ruc' ? 'Buscando por RUC 0702065319001...' : 'Buscando por código 8634...',
-        false, null, autoPilot,
-      );
-
+      const buscar = () => {
       if (config.flow_simulacion === true) {
         showCordovaToastHud(`🧪 Simulación: buscaría por ${metodo === 'ruc' ? 'RUC 0702065319001' : 'código 8634'} (no envío).`);
       } else if (config.flow_directo !== false) {
@@ -1428,6 +1568,12 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
         triggerMainWorldClick('', 'buscarPorCodigo');
         setTimeout(() => document.body.removeAttribute('data-cordova-metodo'), 1500);
       }
+      };
+      showCordovaAlert(
+        'Buscar la imprenta',
+        metodo === 'ruc' ? 'Buscar Imprenta Córdova por RUC.' : 'Buscar Imprenta Córdova por código.',
+        false, buscar, autoPilot,
+      );
     } catch(e) {
       console.error("[Cordova SRI] Error en Paso 5:", e);
     }
@@ -1450,7 +1596,8 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
         const onclickStr = row.getAttribute('onclick') || '';
         const aLink = row.querySelector('a');
         
-        showCordovaAlert('Imprenta Encontrada', 'Confirmando asignación...', false, () => {
+        // Este clic deja la solicitud ENVIADA: siempre se confirma, en cualquier modo.
+        confirmarEnvioFinal(docName, blocks, () => {
           if (config.flow_simulacion === true) {
             showCordovaToastHud('🧪 Simulación: elegiría Imprenta Córdova (no envío).');
             return;
@@ -1474,7 +1621,7 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
           } else {
             row.click();
           }
-        }, autoPilot);
+        });
         return true;
       }
       return false;
