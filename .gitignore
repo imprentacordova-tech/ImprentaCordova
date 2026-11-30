@@ -42,3 +42,6 @@ coverage
 dev-dist
 .eslintcache
 *.timestamp-*.mjs
+
+# Fotos de solicitudes reales del SRI (datos de clientes): nunca al repo
+**/Fotos referencia solicitud/
