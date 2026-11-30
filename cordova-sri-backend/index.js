@@ -129,6 +129,7 @@ const { evaluarLogin, LimitadorIntentos } = require('./loginRules');
 const limitadorLogin = new LimitadorIntentos(5, 10 * 60 * 1000);
 const { cifrarClave } = require('./claves');
 const { validarUsuario, filaPublica, nombreRepetido, COLUMNAS_PUBLICAS } = require('./usuariosRules');
+const { limpiarRuc, validarClaveSri, validarLote, filaPanel: filaPanelSri } = require('./sriClavesRules');
 
 app.post('/api/v1/auth/login', async (req, res) => {
     const secreto = process.env.SESSION_SECRET;
@@ -214,6 +215,58 @@ app.post('/api/v1/usuarios/guardar', requireSession, requireAdmin, async (req, r
     } catch (error) {
         if (error.response?.status === 409) return res.status(409).json({ error: 'Ese correo ya lo usa otro usuario.' });
         responderErrorDatos(res, error, 'Usuarios Guardar');
+    }
+});
+
+// ── Bóveda de claves SRI de clientes (con sesión) ────────────────────────────
+// Antes la tabla `sri_credentials` se leía con la clave pública de Supabase.
+app.get('/api/v1/sri-claves', requireSession, async (req, res) => {
+    try {
+        const r = await supabaseRest('get', 'sri_credentials?select=ruc,password,origen,updated_at&order=ruc.asc');
+        res.json({ claves: (Array.isArray(r.data) ? r.data : []).map(filaPanelSri) });
+    } catch (error) {
+        responderErrorDatos(res, error, 'Claves SRI Listar');
+    }
+});
+
+app.post('/api/v1/sri-claves/guardar', requireSession, async (req, res) => {
+    const v = validarClaveSri(req.body);
+    if (!v.ok) return res.status(400).json({ error: v.error });
+    try {
+        await supabaseRest('POST', 'sri_credentials?on_conflict=ruc', v.fila);
+        res.json({ ok: true });
+    } catch (error) {
+        responderErrorDatos(res, error, 'Claves SRI Guardar');
+    }
+});
+
+app.post('/api/v1/sri-claves/importar', requireSession, requireAdmin, async (req, res) => {
+    const { filas, descartadas } = validarLote(req.body?.claves);
+    if (!filas.length) return res.status(400).json({ error: 'No había ninguna clave válida para importar.' });
+    try {
+        await supabaseRest('POST', 'sri_credentials?on_conflict=ruc', filas);
+        supabaseRest('post', 'activity_log', {
+            user_name: req.operador.nombre, rol: req.operador.rol, action: 'SRI_CLAVES_IMPORTADAS',
+            details: `Importó ${filas.length} claves SRI (${descartadas} descartadas)`, module: 'Seguridad',
+        }).catch(() => {});
+        res.json({ guardadas: filas.length, descartadas });
+    } catch (error) {
+        responderErrorDatos(res, error, 'Claves SRI Importar');
+    }
+});
+
+app.post('/api/v1/sri-claves/borrar', requireSession, requireAdmin, async (req, res) => {
+    const ruc = limpiarRuc(req.body?.ruc);
+    if (!ruc) return res.status(400).json({ error: 'RUC no válido.' });
+    try {
+        await supabaseRest('delete', `sri_credentials?ruc=eq.${ruc}`);
+        supabaseRest('post', 'activity_log', {
+            user_name: req.operador.nombre, rol: req.operador.rol, action: 'SRI_CLAVE_BORRADA',
+            details: `Quitó la clave SRI de ${ruc}`, module: 'Seguridad',
+        }).catch(() => {});
+        res.json({ ok: true });
+    } catch (error) {
+        responderErrorDatos(res, error, 'Claves SRI Borrar');
     }
 });
 

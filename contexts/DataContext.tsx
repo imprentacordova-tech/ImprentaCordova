@@ -13,6 +13,7 @@ import { InventarioProvider, useInventario } from './InventarioContext';
 import { ProductosProvider, useProductos, mapProductoToDB } from './ProductosContext';
 import { ConfigProvider, useConfig } from './ConfigContext';
 import { supabase } from '../services/supabase';
+import { sriClavesService } from '../services/sriClavesService';
 
 export const CATEGORY_EMOJIS: Record<string, string> = {
     'Todas': '✨',
@@ -93,7 +94,7 @@ const DataContextFacade: React.FC<{ children: ReactNode }> = ({ children }) => {
     const { clientes, loading: cLoading, fetchClientes, addCliente, updateCliente, deleteCliente } = useClientes();
     const { inventario, loading: iLoading, fetchInventario, addItem: addInvItem, updateItem: updateInvItem, deleteItem: deleteInvItem } = useInventario();
     const { productos, loading: pLoading, fetchProductos, addProducto, updateProducto, deleteProducto, seedCatalog } = useProductos();
-    const { config, loading: cfgLoading, updateConfig, sriCredentials, upsertSriCredential, deleteSriCredential, proveedores, tareas, addProveedor, updateProveedor, deleteProveedor, createTarea, updateTarea, deleteTarea, users } = useConfig();
+    const { config, fetchConfig, loading: cfgLoading, updateConfig, sriCredentials, upsertSriCredential, deleteSriCredential, proveedores, tareas, addProveedor, updateProveedor, deleteProveedor, createTarea, updateTarea, deleteTarea, users } = useConfig();
 
     const loading = tLoading || cLoading || iLoading || pLoading || cfgLoading;
 
@@ -122,8 +123,8 @@ const DataContextFacade: React.FC<{ children: ReactNode }> = ({ children }) => {
     };
 
     const bulkAddSriCredentials = async (creds: SriCredential[]) => {
-        const { error } = await supabase.from('sri_credentials').upsert(creds);
-        if (error) throw error;
+        await sriClavesService.importar(creds);
+        await fetchConfig();
     };
 
     const createProducto = addProducto;

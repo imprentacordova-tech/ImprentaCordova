@@ -1,5 +1,5 @@
 -- =============================================================================
--- CERRAR LA TABLA `users` A LA CLAVE PÚBLICA
+-- CERRAR `users` Y `sri_credentials` A LA CLAVE PÚBLICA
 -- =============================================================================
 -- Hoy cualquiera que abra el sitio puede leer `users` (incluidas las contraseñas)
 -- con la clave pública de Supabase que viaja en la página. Este script lo cierra.
@@ -34,13 +34,28 @@ END $$;
 -- Sin políticas + RLS activo = anon y authenticated no ven ni tocan nada.
 REVOKE ALL ON TABLE public.users FROM anon, authenticated;
 
+-- Lo mismo para las claves del SRI de los clientes (sri_credentials): desde ahora
+-- solo las lee y guarda el servidor, con la sesión del operador.
+DO $$
+DECLARE pol record;
+BEGIN
+  FOR pol IN SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = 'sri_credentials'
+  LOOP
+    EXECUTE format('DROP POLICY IF EXISTS %I ON public.sri_credentials;', pol.policyname);
+  END LOOP;
+END $$;
+ALTER TABLE sri_credentials ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.sri_credentials FROM anon, authenticated;
+
 COMMIT;
 
 -- Comprobación: tiene que devolver 0 filas.
-SELECT policyname FROM pg_policies WHERE schemaname = 'public' AND tablename = 'users';
+SELECT tablename, policyname FROM pg_policies WHERE schemaname = 'public' AND tablename IN ('users', 'sri_credentials');
 
 -- =============================================================================
 -- DESHACER (solo si algo salió mal y hay que volver al login de respaldo):
 --   GRANT ALL ON TABLE public.users TO anon, authenticated;
 --   CREATE POLICY "Allow all app operations" ON public.users FOR ALL USING (true) WITH CHECK (true);
+--   GRANT ALL ON TABLE public.sri_credentials TO anon, authenticated;
+--   CREATE POLICY "Allow all app operations" ON public.sri_credentials FOR ALL USING (true) WITH CHECK (true);
 -- =============================================================================

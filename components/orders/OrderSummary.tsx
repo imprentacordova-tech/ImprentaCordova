@@ -494,16 +494,13 @@ const OrderSummary: React.FC<OrderSummaryProps> = ({
                                     <input 
                                         type="text"
                                         value={sriData?.claveAcceso || ''}
-                                        onChange={e => {
-                                            const newKey = e.target.value;
-                                            setSriData({ ...sriData, claveAcceso: newKey });
-                                            if (newKey.trim() && clientRucClean) {
-                                                upsertSriCredential({
-                                                    ruc: clientRucClean,
-                                                    password: newKey.trim(),
-                                                    origen: 'Orden Resumen',
-                                                    updatedAt: new Date().toISOString()
-                                                });
+                                        onChange={e => setSriData({ ...sriData, claveAcceso: e.target.value })}
+                                        // Se guarda al salir del campo (antes se guardaba en cada tecla).
+                                        onBlur={e => {
+                                            const newKey = e.target.value.trim();
+                                            if (newKey && clientRucClean && newKey !== vaultCred?.password) {
+                                                upsertSriCredential({ ruc: clientRucClean, password: newKey, origen: 'Orden Resumen' })
+                                                    .catch(err => console.warn('[OrderSummary] No se guardó la clave SRI:', err?.message));
                                             }
                                         }}
                                         placeholder="Clave de acceso SRI..."

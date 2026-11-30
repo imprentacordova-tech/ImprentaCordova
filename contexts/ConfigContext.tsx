@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { SriCredential, Proveedor, TareaProveedor, User } from '../types';
 import { supabase } from '../services/supabase';
+import { sriClavesService } from '../services/sriClavesService';
 
 interface ConfigContextType {
   config: any;
@@ -32,17 +33,17 @@ export const ConfigProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   const [users, setUsers] = useState<User[]>([]);
 
   const fetchConfig = useCallback(async () => {
+    // Claves SRI de clientes: por el servidor si hay sesión (ver sriClavesService).
+    sriClavesService.listar().then(setSriCredentials).catch(err => console.warn('[ConfigContext] Claves SRI:', err?.message));
     try {
-      const [configRes, sriRes, provRes, tareasRes, usersRes] = await Promise.all([
+      const [configRes, provRes, tareasRes, usersRes] = await Promise.all([
         supabase.from('app_config').select('data').eq('id', 1).maybeSingle(),
-        supabase.from('sri_credentials').select('*').order('ruc'),
         supabase.from('proveedores').select('*').order('nombre'),
         supabase.from('tareas_proveedor').select('*'),
         // Sin `password`: esta lista se carga para todos los operadores.
         supabase.from('users').select('id,nombre,email,rol,estado,avatar,ultimo_acceso'),
       ]);
       if (configRes.data) setConfig(configRes.data.data);
-      if (sriRes.data) setSriCredentials(sriRes.data);
       if (provRes.data) setProveedores(provRes.data as Proveedor[]);
       if (tareasRes.data) setTareas(tareasRes.data as TareaProveedor[]);
       if (usersRes.data) setUsers(usersRes.data.map(u => ({ ...u, ultimoAcceso: u.ultimo_acceso })) as User[]);
@@ -82,13 +83,14 @@ export const ConfigProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   };
 
   const upsertSriCredential = async (cred: SriCredential) => {
-    const { error } = await supabase.from('sri_credentials').upsert(cred);
-    if (error) throw error;
+    await sriClavesService.guardar(cred);
+    const ruc = String(cred.ruc || '').replace(/\D/g, '');
+    setSriCredentials(prev => [...prev.filter(s => s.ruc !== ruc), { ...cred, ruc }]);
   };
 
   const deleteSriCredential = async (ruc: string) => {
-    const { error } = await supabase.from('sri_credentials').delete().eq('ruc', ruc);
-    if (error) throw error;
+    await sriClavesService.borrar(ruc);
+    setSriCredentials(prev => prev.filter(s => s.ruc !== ruc));
   };
 
   const refreshAll = async () => {

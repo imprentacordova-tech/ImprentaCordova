@@ -1,0 +1,52 @@
+# TABLERO — Imprenta Córdova · Versión final
+
+**Meta:** sistema listo para operar el **lunes 7 de diciembre de 2026**.
+**Avance global: 71 %** (sitio público 72 % · panel interno 70 % · extensión 72 %). Auditoría del 30-nov hecha con 3 agentes.
+
+Regla: cada día se cierra con tests + build en verde, cambios subidos y este tablero actualizado.
+
+---
+
+## Plan por día
+
+| Día | Fecha | Objetivo (medible) | Quién | Estado |
+|---|---|---|---|---|
+| 1 | lun 30-nov | Contraseñas cifradas · fotos fuera de GitHub · claves SRI de clientes solo por el servidor | Claude | en curso |
+| 2 | mar 1-dic | Rutas protegidas por rol · impresiones con sesión · borrar maqueta `/panel-interno` · registro de actividad imposible de borrar | Claude | pendiente |
+| 3 | mié 2-dic | Extensión segura: sin `new Function`, mensajes validados, textos escapados, RUC de la imprenta configurable | Claude | pendiente |
+| 4 | jue 3-dic | Extensión robusta: «Reintentar paso», aviso «sin sesión / actualizá», aviso «el SRI cambió» | Claude | pendiente |
+| 5 | vie 4-dic | Panel pulido: avisos propios en vez de `alert()`, errores visibles, fotos de evidencia a Storage, menú ordenado | Claude | pendiente |
+| 6 | sáb 5-dic | Sitio público: datos reales en un solo lugar, mapa, robots/sitemap, URLs indexables, botón fijo «Pedir en línea» en celular, 2 MB de imágenes sin uso fuera | Claude + **dueño (datos y fotos)** | pendiente |
+| 7 | dom 6-dic | **Corte:** SQLs, variables en Render, usuarios en verde, `VITE_LOGIN_LEGACY=false`, cerrar tabla `users`, recorrido real pedido → entrega → cobro | **Dueño** + Claude | pendiente |
+
+## Lo que tiene que entregar el dueño (con fecha)
+
+| Qué | Para cuándo | Estado |
+|---|---|---|
+| Dirección exacta, ciudad, horario, RUC del negocio, enlaces a redes y a Google Maps | **mar 1-dic** | ⏳ |
+| Cifras reales para la portada (clientes, trabajos, años) o el OK para quitarlas | **mar 1-dic** | ⏳ |
+| 8–10 fotos propias: local, equipo, máquinas, trabajos entregados | **jue 3-dic** | ⏳ |
+| 2–3 testimonios de clientes (nombre + frase), si los hay | jue 3-dic | ⏳ |
+| Correr los SQL en Supabase y cargar las variables en Render (guía paso a paso al final de la semana) | **dom 6-dic** | ⏳ |
+| Probar en una PC real: login, nueva orden, extensión en el SRI | **dom 6-dic** | ⏳ |
+
+## Fuera de esta semana (fase 2)
+- **Facturación electrónica real con el SRI**: necesita el certificado de firma electrónica (.p12) del negocio.
+- Pasar las tablas de clientes y trabajos a acceso solo por el servidor (hoy se leen con la clave pública).
+- Partir las páginas gigantes (Nueva Orden: 2.500 líneas).
+- Auto-actualización de la extensión (Chrome Web Store «no listada»: pago único de USD 5).
+
+## Hallazgos de la auditoría (resumen)
+
+**Bloquean la versión final (P0)**
+- Panel: las rutas solo se ocultan del menú; cualquiera entra a `/usuarios` o `/finanzas` escribiendo la URL. Las páginas de impresión no piden sesión y muestran datos de clientes.
+- Panel: tablas con datos personales (clientes, trabajos, finanzas, registro de actividad) se leen y escriben con la clave pública.
+- Extensión: `new Function` sobre el portal, un mensaje del panel sin validar origen, textos del SRI sin escapar, RUC de la imprenta y datos de prueba fijos en el código, sin forma de reintentar un paso que falla.
+- Sitio: 3 direcciones distintas, cifras y fotos que no son reales, sin robots/sitemap, URLs con `#` que Google no indexa.
+
+**Importantes (P1)**: `alert()` sueltos, errores silenciados, fotos de evidencia guardadas dentro de la base, menú con nombres confusos y rutas duplicadas, selectores frágiles del SRI, datos personales guardados sin caducidad en la extensión, mapa y horario faltantes, fuentes pesadas.
+
+**Pulido (P2)**: estados de error en pantallas, 100 avisos de lint, página 404 propia, emojis y textos muy chicos.
+
+## Registro
+- **30-nov** — Contraseñas de operadores cifradas y Gestión de Usuarios por el servidor (commit `502519c`). Auditoría completa. Fotos de solicitudes reales quitadas del historial de GitHub.
