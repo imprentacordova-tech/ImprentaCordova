@@ -78,6 +78,8 @@ interface DataContextType {
     /** Salud del canal en vivo (Supabase Realtime) y momento del último dato recibido. */
     realtimeEstado: RealtimeEstado;
     ultimaSync: number | null;
+    /** Motivo si no se pudieron cargar las órdenes (null = todo bien). */
+    errorCargaTrabajos: string | null;
     syncFromLocalStorage: () => Promise<void>;
     addProveedor: (p: Partial<Proveedor>) => Promise<void>;
     updateProveedor: (id: string, p: Partial<Proveedor>) => Promise<void>;
@@ -90,7 +92,7 @@ interface DataContextType {
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
 const DataContextFacade: React.FC<{ children: ReactNode }> = ({ children }) => {
-    const { trabajos, loading: tLoading, fetchTrabajos, addTrabajo, updateTrabajoStatus, updateTrabajoPhoto, updateTrabajoEvidencia, registerRetiro, registrarAbono, aprobarArte, getClientDebt, realtimeEstado, ultimaSync } = useTrabajos();
+    const { trabajos, loading: tLoading, fetchTrabajos, addTrabajo, updateTrabajoStatus, updateTrabajoPhoto, updateTrabajoEvidencia, registerRetiro, registrarAbono, aprobarArte, getClientDebt, realtimeEstado, ultimaSync, errorCarga: errorCargaTrabajos } = useTrabajos();
     const { clientes, loading: cLoading, fetchClientes, addCliente, updateCliente, deleteCliente } = useClientes();
     const { inventario, loading: iLoading, fetchInventario, addItem: addInvItem, updateItem: updateInvItem, deleteItem: deleteInvItem } = useInventario();
     const { productos, loading: pLoading, fetchProductos, addProducto, updateProducto, deleteProducto, seedCatalog } = useProductos();
@@ -160,7 +162,7 @@ const DataContextFacade: React.FC<{ children: ReactNode }> = ({ children }) => {
         upsertSriCredential, bulkAddSriCredentials, deleteSriCredential, updateConfig,
         updateTrabajoPhoto, updateTrabajoEvidencia, registerRetiro, registrarAbono, aprobarArte,
         uploadFile,
-        createPublicOrder, getClientDebt, realtimeEstado, ultimaSync, syncFromLocalStorage,
+        createPublicOrder, getClientDebt, realtimeEstado, ultimaSync, errorCargaTrabajos, syncFromLocalStorage,
         addProveedor, updateProveedor, deleteProveedor,
         createTareaProveedor: createTarea, updateTareaProveedor: updateTarea, deleteTareaProveedor: deleteTarea,
     };

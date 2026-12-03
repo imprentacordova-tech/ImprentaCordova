@@ -130,3 +130,19 @@ describe('menú ordenado', () => {
         expect(new Set(iconos).size).toBe(iconos.length);
     });
 });
+
+describe('mejoras posteriores al día 6', () => {
+    const leer = (f: string) => readFileSync(join(raiz, f), 'utf8');
+    it('si falla la carga de órdenes, el panel lo avisa en todas las pantallas', () => {
+        expect(leer('contexts/TrabajosContext.tsx')).toMatch(/setErrorCarga\(/);
+        expect(leer('components/Layout.tsx')).toMatch(/<AvisoCargaFallida \/>/);
+        expect(leer('components/AvisoCargaFallida.tsx')).toMatch(/refreshData\(\)/);
+    });
+    it('el Monitor de Taller no dice «Sin trabajos» mientras carga', () => {
+        expect(leer('pages/KDS.tsx')).toMatch(/loading \? 'Cargando…' : 'Sin trabajos'/);
+    });
+    it('Diseño descarta respuestas de IA/OCR de una orden que ya no está abierta', () => {
+        const s = leer('pages/Diseno.tsx');
+        expect(s.match(/ordenAbierta\.current !== id/g)).toHaveLength(2);
+    });
+});

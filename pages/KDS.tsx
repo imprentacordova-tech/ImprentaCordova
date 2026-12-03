@@ -98,7 +98,7 @@ const KDSPage: React.FC = () => {
     const auth = useAuth();
     const outletContext = useOutletContext<{ currentUser?: User }>() || {};
     const currentUser = outletContext.currentUser || auth.user;
-    const { trabajos, clientes, updateTrabajoStatus, realtimeEstado, ultimaSync } = useData();
+    const { trabajos, clientes, loading, updateTrabajoStatus, realtimeEstado, ultimaSync } = useData();
     const navigate = useNavigate();
 
     /* Reloj vivo: mantiene los "tiempo en etapa" honestos aunque no llegue ningún evento. */
@@ -339,7 +339,7 @@ const KDSPage: React.FC = () => {
                                         </AnimatePresence>
                                         {cards.length === 0 && (
                                             <div style={{ padding: '32px 8px', textAlign: 'center', color: C.ghost, fontSize: 11.5, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '.14em' }}>
-                                                Sin trabajos
+                                                {loading ? 'Cargando…' : 'Sin trabajos'}
                                             </div>
                                         )}
                                     </div>

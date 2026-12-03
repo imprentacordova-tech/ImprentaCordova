@@ -1,4 +1,5 @@
 const express = require('express');
+const { estadoConfig } = require('./estadoConfig');
 const cors = require('cors');
 const forge = require('node-forge');
 const axios = require('axios');
@@ -116,6 +117,8 @@ app.get('/ping', (req, res) => {
         service: 'Imprenta Cordova SRI Engine',
         version: '2.0.0',
         ambiente: SRI_AMBIENTE === '1' ? 'PRUEBAS' : 'PRODUCCION',
+        // Solo sí/no por variable (nunca valores): para verificar el corte sin entrar a Render.
+        config: estadoConfig(),
         timestamp: new Date().toISOString()
     });
 });

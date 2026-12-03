@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useData } from '../contexts/DataContext';
 import { Trabajo, TrabajoEstado, SupervisorAnalysis, User } from '../types';
 import { useOutletContext } from 'react-router-dom';
@@ -39,11 +39,18 @@ const DisenoPage: React.FC = () => {
     const [ocrResult, setOcrResult] = useState<SampleOcrResult | null>(null);
     const [copiedOcr, setCopiedOcr] = useState(false);
 
+    /*
+     * Orden que está abierta AHORA. Las respuestas de la IA/OCR llegan tarde: si el
+     * diseñador cambió de orden mientras tanto, el resultado se descarta (antes quedaba
+     * pegado a la orden equivocada y esa orden pasaba a prensa sin la pregunta de seguridad).
+     */
+    const ordenAbierta = useRef<string | null>(null);
     useEffect(() => {
+        ordenAbierta.current = selectedJob?.id ?? null;
         setAiAnalysis(null);
         setOcrResult(null);
         setCopiedOcr(false);
-    }, [selectedJob]);
+    }, [selectedJob?.id]);
 
     const pendingJobs = trabajos
         .filter(t => t.estado === TrabajoEstado.PENDIENTE || t.estado === TrabajoEstado.EN_DISENO)
@@ -54,9 +61,11 @@ const DisenoPage: React.FC = () => {
 
     const runSupervisorAI = async () => {
         if (!selectedJob?.fotoOriginalUrl) return;
+        const id = selectedJob.id;
         setAnalyzing(true);
         try {
             const result = await analyzeDesignWithSupervisor(selectedJob.fotoOriginalUrl, selectedJob.subtipo);
+            if (ordenAbierta.current !== id) return; // cambió de orden: no mezclar resultados
             setAiAnalysis(result);
             logActivity(currentUser.nombre, currentUser.rol || 'Diseñador', 'ARTE_APROBADO', `Análisis técnico orden #${selectedJob.orden}`, 'Diseño');
         } catch (e) { console.error('Análisis IA falló', e); avisar.error(`El análisis con IA no respondió: ${textoDeError(e)}`); }
@@ -65,12 +74,15 @@ const DisenoPage: React.FC = () => {
 
     const runOcrExtractor = async () => {
         if (!selectedJob?.fotoOriginalUrl) return;
+        const id = selectedJob.id;
         setExtractingOcr(true);
         try {
             const result = await extractSampleTextOCR(selectedJob.fotoOriginalUrl);
+            if (ordenAbierta.current !== id) return;
             setOcrResult(result);
         } catch (e) {
             console.error('Error extrayendo OCR:', e);
+            avisar.error(`No se pudo leer el texto de la muestra: ${textoDeError(e)}`);
         } finally {
             setExtractingOcr(false);
         }

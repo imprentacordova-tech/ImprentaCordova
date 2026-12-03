@@ -63,6 +63,8 @@ interface TrabajosContextType {
   realtimeEstado: RealtimeEstado;
   /** Timestamp del último dato recibido (fetch inicial o evento en vivo). */
   ultimaSync: number | null;
+  /** Motivo si la última carga de órdenes falló (null = cargó bien). */
+  errorCarga: string | null;
   addTrabajo: (data: Record<string, unknown>, user: string, imageFile?: File | null) => Promise<Trabajo>;
   updateTrabajoStatus: (id: string, status: TrabajoEstado, user: string) => Promise<void>;
   updateTrabajoPhoto: (id: string, url: string) => Promise<void>;
@@ -82,6 +84,7 @@ export const TrabajosProvider: React.FC<{ children: ReactNode }> = ({ children }
   const [loading, setLoading] = useState(true);
   const [realtimeEstado, setRealtimeEstado] = useState<RealtimeEstado>('conectando');
   const [ultimaSync, setUltimaSync] = useState<number | null>(null);
+  const [errorCarga, setErrorCarga] = useState<string | null>(null);
 
   const fetchTrabajos = useCallback(async () => {
     try {
@@ -91,8 +94,11 @@ export const TrabajosProvider: React.FC<{ children: ReactNode }> = ({ children }
         setTrabajos(data.map(mapDBTrabajo));
         setUltimaSync(Date.now());
       }
+      setErrorCarga(null);
     } catch (err) {
       console.error('[TrabajosContext] Error fetching:', err);
+      const msg = (err as { message?: unknown })?.message;
+      setErrorCarga(typeof msg === 'string' && msg ? msg : 'Sin respuesta del servidor');
     } finally {
       setLoading(false);
     }
@@ -458,7 +464,7 @@ export const TrabajosProvider: React.FC<{ children: ReactNode }> = ({ children }
     <TrabajosContext.Provider value={{
       trabajos, loading, fetchTrabajos, addTrabajo, updateTrabajoStatus,
       updateTrabajoPhoto, updateTrabajoEvidencia, registerRetiro, registrarAbono, confirmarOrdenSri, aprobarArte, getClientDebt,
-      realtimeEstado, ultimaSync,
+      realtimeEstado, ultimaSync, errorCarga,
     }}>
       {children}
     </TrabajosContext.Provider>

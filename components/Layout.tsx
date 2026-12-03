@@ -16,6 +16,7 @@ import { puedeVer } from '../services/permisos';
 import { SidebarContent } from './layout/SidebarContent';
 import { despertarBackend } from '../services/backendApi';
 import { solicitudesWebService } from '../services/solicitudesWebService';
+import { AvisoCargaFallida } from './AvisoCargaFallida';
 
 /**
  * Layout interno — Sistema "Marino & Oro" (tema claro).
@@ -434,6 +435,7 @@ const Layout: React.FC<LayoutProps> = ({ children }) => {
 
                 {/* PAGE CONTENT */}
                 <div style={{ flex: 1, overflowY: 'auto' }}>
+                    <AvisoCargaFallida />
                     <AnimatePresence mode="wait">
                         <motion.div
                             key={location.pathname}
