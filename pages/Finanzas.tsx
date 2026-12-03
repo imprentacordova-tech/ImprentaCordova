@@ -9,6 +9,7 @@ import { logActivity } from '../services/activityLogService';
 import { generateFinancialProjection } from '../services/geminiService';
 import { SEO } from '../components/SEO';
 import { C, S, DISPLAY, PANEL_KEYFRAMES, PageLoaderLite } from '../components/panelTheme';
+import { avisar, textoDeError } from '../services/avisos';
 
 const tooltipStyle: React.CSSProperties = {
     background: '#fff', border: `1px solid ${C.border}`, borderRadius: 12, fontSize: 12,
@@ -42,7 +43,7 @@ const FinanzasPage: React.FC = () => {
             const projection = await generateFinancialProjection(historicalSales.slice(-60));
             setAiProjection(projection);
             logActivity(currentUser.nombre, currentUser.rol, 'FINANZAS_ANALIZED', 'Análisis financiero con IA', 'Finanzas');
-        } catch (e) { console.error('Análisis IA falló:', e); }
+        } catch (e) { console.error('Análisis IA falló:', e); avisar.error(`El análisis con IA no respondió: ${textoDeError(e)}`); }
         finally { setAnalyzing(false); }
     };
 

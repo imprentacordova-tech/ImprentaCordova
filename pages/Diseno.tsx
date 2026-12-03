@@ -12,6 +12,7 @@ import {
     SparklesIcon, WhatsAppIcon, ClipboardIcon, CheckCircleIcon,
     ExternalLinkIcon
 } from '../components/Icons';
+import { avisar, textoDeError, confirmar } from '../services/avisos';
 
 const ANALISIS_COLOR: Record<string, { bg: string; color: string; border: string }> = {
     VERDE: { bg: '#F2F7F2', color: '#1B6E3E', border: '#D8E8DC' },
@@ -58,7 +59,7 @@ const DisenoPage: React.FC = () => {
             const result = await analyzeDesignWithSupervisor(selectedJob.fotoOriginalUrl, selectedJob.subtipo);
             setAiAnalysis(result);
             logActivity(currentUser.nombre, currentUser.rol || 'Diseñador', 'ARTE_APROBADO', `Análisis técnico orden #${selectedJob.orden}`, 'Diseño');
-        } catch (e) { console.error('Análisis IA falló', e); }
+        } catch (e) { console.error('Análisis IA falló', e); avisar.error(`El análisis con IA no respondió: ${textoDeError(e)}`); }
         finally { setAnalyzing(false); }
     };
 
@@ -106,28 +107,28 @@ ${ocrResult.textosDetectados?.length ? `\nTEXTOS SECUNDARIOS:\n${ocrResult.texto
         if (phone) {
             window.open(generateWhatsAppLink(phone, msg), '_blank');
         } else {
-            alert('El cliente no tiene un teléfono registrado para WhatsApp.');
+            avisar.info('El cliente no tiene un teléfono registrado para WhatsApp.');
         }
     };
 
     const sendToPrint = async () => {
         if (!selectedJob) return;
-        if (!aiAnalysis && !window.confirm('El supervisor IA no validó este diseño. ¿Enviar a producción de todas formas?')) return;
+        if (!aiAnalysis && !await confirmar('El supervisor IA no validó este diseño. ¿Enviar a producción de todas formas?')) return;
         try {
             await updateTrabajoStatus(selectedJob.id, TrabajoEstado.PROCESO, currentUser.nombre);
             logActivity(currentUser.nombre, currentUser.rol || 'Diseñador', 'CAMBIO_ESTADO', `Orden #${selectedJob.orden} a producción`, 'Diseño');
             setSelectedJob(null);
-        } catch { alert('Error al procesar la orden.'); }
+        } catch (err) { avisar.error(`No se pudo procesar la orden: ${textoDeError(err)}`); }
     };
 
     const sendToVitrina = async () => {
         if (!selectedJob) return;
-        if (!window.confirm('¿Enviar directo a vitrina? Se salta el paso de producción.')) return;
+        if (!await confirmar('¿Enviar directo a vitrina? Se salta el paso de producción.')) return;
         try {
             await updateTrabajoStatus(selectedJob.id, TrabajoEstado.VITRINA, currentUser.nombre);
             logActivity(currentUser.nombre, currentUser.rol || 'Diseñador', 'FINALIZADO_DIRECTO', `Orden #${selectedJob.orden} a vitrina`, 'Diseño');
             setSelectedJob(null);
-        } catch { alert('Error al finalizar la orden.'); }
+        } catch (err) { avisar.error(`No se pudo finalizar la orden: ${textoDeError(err)}`); }
     };
 
     return (

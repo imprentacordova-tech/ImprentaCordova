@@ -9,6 +9,7 @@ import { generateMarketingPromotion } from '../services/geminiService';
 import { sriLookupService } from '../services/sriLookupService';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, PANEL_KEYFRAMES } from '../components/panelTheme';
+import { avisar, textoDeError } from '../services/avisos';
 
 // ── Modal de promoción con IA ──────────────────────────────────────────────
 const MarketingIAModal: React.FC<{ cliente: Cliente; trabajos: Trabajo[]; onClose: () => void }> = ({ cliente, trabajos, onClose }) => {
@@ -73,7 +74,7 @@ const ClientFormModal: React.FC<{ open: boolean; onClose: () => void; onSave: (c
         try {
             const data = await sriLookupService.lookupByRuc(id);
             if (data) setF(prev => ({ ...prev, nombre: data.razon_social, direccion: data.direccion || prev.direccion, regimen: (data.regimen as Regimen) || prev.regimen }));
-        } catch (e) { console.error('Lookup error', e); }
+        } catch (e) { console.error('Lookup error', e); avisar.error(`No se pudo consultar el RUC/cédula: ${textoDeError(e)}`); }
         finally { setIsLookingUp(false); }
     };
 

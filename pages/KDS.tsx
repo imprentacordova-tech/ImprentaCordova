@@ -16,6 +16,7 @@ import { C, S, MONO, DISPLAY, estadoCfg, dot, estadoPill, PANEL_KEYFRAMES } from
  * Todas reciben `ahora` como parámetro, así el reloj de React mantiene los tiempos vivos.
  */
 import { compararParaTaller, esUrgente, hace, tiempoEnEtapa, calcularSla, CHECKLIST_POR_FASE } from '../services/tallerBoard';
+import { avisar, textoDeError } from '../services/avisos';
 
 const COLS = KANBAN_COLUMNS.filter(s => s !== TrabajoEstado.ENTREGADO);
 const FLOW: TrabajoEstado[] = [TrabajoEstado.PENDIENTE, TrabajoEstado.EN_DISENO, TrabajoEstado.PROCESO, TrabajoEstado.VITRINA, TrabajoEstado.ENTREGADO];
@@ -184,7 +185,7 @@ const KDSPage: React.FC = () => {
                     setWhatsappPrompt({ trabajo: { ...target, estado: TrabajoEstado.VITRINA }, cliente: cli });
                 }
             }
-        } catch (err) { console.error('Error al cambiar estado:', err); }
+        } catch (err) { console.error('Error al cambiar estado:', err); avisar.error(`No se pudo cambiar el estado: ${textoDeError(err)}`); }
     }, [updateTrabajoStatus, currentUser, trabajos, clientes]);
 
     const onDrop = useCallback(async (e: React.DragEvent, newStatus: TrabajoEstado) => {

@@ -19,7 +19,7 @@ import {
     MonitorIcon,
     GlobeIcon,
     ReceiptIcon, HistoryIcon, PuzzlePieceIcon,
-    Box, Layers, GlobeAltIcon
+    Box, Layers, GlobeAltIcon, BanknotesIcon
 } from '../Icons';
 import manifestExtension from '../../sri-chrome-extension/Solicitador de documentos/Extension_Imprenta_Cordova/manifest.json';
 
@@ -62,15 +62,20 @@ export const ATAJOS: Record<string, string> = {
  */
 export const RUTA_CTA = '/nuevo';
 
+/**
+ * El orden sigue el camino de una orden: se toma en el mostrador → se diseña →
+ * se imprime → se despacha → se cobra. Así el operador baja por el menú en el
+ * mismo orden en que trabaja.
+ */
 export const buildNavGroups = (isAdmin: boolean): NavGroupModel[] => [
     {
         id: 'operaciones',
-        title: 'Operaciones',
+        title: 'Mostrador',
         items: [
             { path: '/dashboard',  label: 'Panel Principal',       icon: DashboardIcon,   badge: null },
-            { path: '/trabajos',   label: 'Órdenes',               icon: ActivityIcon,    badge: 'ordenes' },
             { path: '/nuevo',      label: 'Nueva Orden',           icon: SparklesIcon,    badge: null },
             { path: '/solicitudes', label: 'Solicitudes Web',      icon: GlobeAltIcon,    badge: 'solicitudes' },
+            { path: '/trabajos',   label: 'Órdenes',               icon: ActivityIcon,    badge: 'ordenes' },
             { path: '/retiros',    label: 'Despacho',              icon: RocketLaunchIcon, badge: null },
         ],
     },
@@ -78,26 +83,26 @@ export const buildNavGroups = (isAdmin: boolean): NavGroupModel[] => [
         id: 'taller',
         title: 'Taller',
         items: [
-            { path: '/kds',        label: 'Monitor de Taller',     icon: MonitorIcon,     badge: null },
             { path: '/diseno',     label: 'Diseño Gráfico',        icon: PaletteIcon,     badge: null },
             { path: '/produccion', label: 'Flujo de Producción',   icon: Layers,          badge: null },
+            { path: '/kds',        label: 'Monitor de Taller',     icon: MonitorIcon,     badge: null },
             { path: '/inventario', label: 'Bodega de Insumos',     icon: CircleStackIcon, badge: 'stock' },
             { path: '/productos',  label: 'Catálogo de Productos', icon: Box,             badge: null },
         ],
     },
     {
         id: 'finanzas',
-        title: 'Finanzas',
+        title: 'Dinero',
         items: [
             { path: '/cuentas',     label: 'Cuentas por Cobrar',  icon: WalletIcon,       badge: 'cobrar' },
+            { path: '/finanzas',    label: 'Flujo de Caja',        icon: BanknotesIcon,    badge: null },
             { path: '/facturacion', label: 'Facturación SRI',     icon: ReceiptIcon,      badge: null },
-            { path: '/finanzas',    label: 'Flujo de Caja',        icon: ReceiptIcon,      badge: null },
             { path: '/calculadora', label: 'Calculadora',          icon: CalculatorIcon,   badge: null },
         ],
     },
     {
         id: 'entidades',
-        title: 'Entidades',
+        title: 'Contactos',
         items: [
             { path: '/clientes',    label: 'Clientes',             icon: UsersIcon,        badge: null },
             { path: '/proveedores', label: 'Proveedores',          icon: GlobeIcon,        badge: null },

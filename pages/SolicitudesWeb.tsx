@@ -9,6 +9,7 @@ import {
     solicitudesWebService, urlNuevaOrdenDesde, normalizarTelefono,
     type SolicitudWeb, type EstadoSolicitud,
 } from '../services/solicitudesWebService';
+import { confirmar } from '../services/avisos';
 
 /**
  * Bandeja de solicitudes hechas por clientes en /solicitar.
@@ -206,7 +207,7 @@ const SolicitudesWeb: React.FC = () => {
                                             <button
                                                 type="button"
                                                 disabled={ocupado === s.id}
-                                                onClick={() => { if (window.confirm(`¿Descartar la solicitud ${s.codigo}?`)) cambiar(s, 'DESCARTADA'); }}
+                                                onClick={async () => { if (await confirmar(`¿Descartar la solicitud ${s.codigo}?`, { peligro: true, textoAceptar: 'Descartar' })) cambiar(s, 'DESCARTADA'); }}
                                                 style={{ ...S.softBtn, color: C.muted }}
                                             >
                                                 Descartar

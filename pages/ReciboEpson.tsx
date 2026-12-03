@@ -18,6 +18,7 @@ import {
     type ModeloImpresion 
 } from '../services/printModels';
 import { CalibradorRegistro, useCalibracion } from '../components/print/CalibradorRegistro';
+import { avisar } from '../services/avisos';
 
 // ── UTILERÍAS MONETARIAS Y NÚMEROS A LETRAS (ECUADOR) ────────────────────────
 const formatCurrency = (val: number) => 
@@ -276,7 +277,7 @@ const ReciboEpson: React.FC = () => {
             `Direc: Colón e/. Sucre y Rocafuerte • Tel: ${config.telefono}`;
         const phone = cliente.telefono?.[0] || '';
         if (phone) window.open(generateWhatsAppLink(phone, msg), '_blank');
-        else alert("El cliente no tiene número de teléfono registrado.");
+        else avisar.info("El cliente no tiene número de teléfono registrado.");
     };
 
     if (dataLoading) {

@@ -9,6 +9,7 @@ import { ProductManagementModal } from '../components/ProductManagementModal';
 import { ProductVisual } from '../components/ProductVisual';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
+import { avisar, textoDeError, confirmar } from '../services/avisos';
 
 /**
  * Catálogo de Productos — gestión del catálogo maestro.
@@ -63,11 +64,11 @@ const ProductosPage: React.FC = () => {
             setIsMgmtModalOpen(false);
             setProductToEdit(null);
             refreshData();
-        } catch (err) { console.error(err); }
+        } catch (err) { console.error(err); avisar.error(`No se pudo actualizar el producto: ${textoDeError(err)}`); }
     };
 
     const handleSeed = async () => {
-        if (!window.confirm('¿Restaurar el catálogo maestro? Se agregarán los productos que falten y se actualizarán los que ya existen con sus precios de referencia.')) return;
+        if (!await confirmar('¿Restaurar el catálogo maestro? Se agregarán los productos que falten y se actualizarán los que ya existen con sus precios de referencia.')) return;
         setSeeding(true);
         try {
             await seedCatalog();
@@ -78,13 +79,13 @@ const ProductosPage: React.FC = () => {
     };
 
     const handleDelete = async (id: string) => {
-        if (!window.confirm('¿Eliminar este producto? No se puede deshacer.')) return;
+        if (!await confirmar('¿Eliminar este producto? No se puede deshacer.', { peligro: true, textoAceptar: 'Eliminar' })) return;
         try {
             await deleteProducto(id);
             setViewing(null);
             refreshData();
             logActivity(currentUser.nombre, currentUser.rol, 'PRODUCTO_ELIMINADO', `Eliminó producto ${id}`, 'Catálogo');
-        } catch (err) { console.error(err); alert('Error al eliminar el producto'); }
+        } catch (err) { console.error(err); avisar.error(`No se pudo eliminar el producto: ${textoDeError(err)}`); }
     };
 
     const abrirNuevo = () => { setProductToEdit(null); setMgmtModalMode('SINGLE'); setIsMgmtModalOpen(true); };

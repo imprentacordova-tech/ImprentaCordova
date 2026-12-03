@@ -12,6 +12,7 @@ import {
     CheckCircle, AlertTriangle, Phone,
     Package, RefreshCw
 } from '../components/Icons';
+import { avisar, confirmar } from '../services/avisos';
 
 const WA_NUM = '593993083943';
 
@@ -129,14 +130,14 @@ export const TrackingPage: React.FC = () => {
     }, [searchParams]);
 
     const handleAprobarArte = async (trabajoId: string) => {
-        if (!window.confirm('¿Confirmas que el diseño y la numeración están aprobados para entrar a prensa?')) return;
+        if (!await confirmar('¿Confirmas que el diseño y la numeración están aprobados para entrar a prensa?')) return;
         setAprobando(true);
         try {
             const { error: dbError } = await supabase.from('trabajos').update({ arte_aprobado: true }).eq('id', trabajoId);
             if (dbError) throw dbError;
             setFoundJobs(prev => prev.map(j => j.id === trabajoId ? { ...j, arteAprobado: true, arte_aprobado: true } : j));
         } catch {
-            alert('No se pudo registrar la aprobación en este momento.');
+            avisar.error('No se pudo registrar la aprobación en este momento.');
         } finally {
             setAprobando(false);
         }

@@ -10,6 +10,7 @@ import {
 import { motion, AnimatePresence } from 'framer-motion';
 import { uploadFile } from '../services/supabase';
 import { ProductVisual } from './ProductVisual';
+import { avisar } from '../services/avisos';
 
 const SIZES = ["1/8 Oficio", "1/4 Oficio", "1/2 Oficio", "Oficio"];
 const PRESENTATIONS = [
@@ -225,7 +226,7 @@ export const ProductManagementModal: React.FC<{
                                                         setBaseProduct({...baseProduct, imagenUrl: url});
                                                     } catch (err) {
                                                         console.error("Upload failed", err);
-                                                        alert("Error al subir imagen");
+                                                        avisar.error("Error al subir imagen");
                                                     }
                                                 }
                                             }}

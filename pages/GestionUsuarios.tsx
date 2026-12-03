@@ -7,6 +7,7 @@ import { usuariosService, problemasUsuario, usuariosBloqueados, validarFormulari
 import { formatDate } from '../utils';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
+import { avisar } from '../services/avisos';
 
 const ROL_STYLE: Record<string, React.CSSProperties> = {
     Admin: { background: '#FFFBEB', color: '#7A5A00', border: '1px solid #F4E3A8' },
@@ -148,7 +149,7 @@ const GestionUsuariosPage: React.FC = () => {
         try {
             await usuariosService.cambiarEstado(u, nuevo);
         } catch (err) {
-            window.alert(err instanceof Error ? err.message : 'No se pudo cambiar el estado.');
+            avisar.error(err instanceof Error ? err.message : 'No se pudo cambiar el estado.');
             return;
         }
         if (!viaServidor && currentUser) {

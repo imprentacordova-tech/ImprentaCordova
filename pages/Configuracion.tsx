@@ -8,6 +8,7 @@ import Papa from 'papaparse';
 import { backendFetch } from '../services/backendApi';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
+import { confirmar, avisar, textoDeError } from '../services/avisos';
 
 const DEFAULT_CONFIG = {
     emisorRazonSocial: 'IMPRENTA CÓRDOVA', emisorRuc: '1104212564001',
@@ -51,7 +52,7 @@ const ConfiguracionPage: React.FC = () => {
             await updateConfig(localConfig);
             logActivity(currentUser.nombre, currentUser.rol, 'CONFIG_ACTUALIZADA', 'Actualizó la configuración general', 'Sistema');
             flash();
-        } catch (err) { console.error('Error al guardar config:', err); }
+        } catch (err) { console.error('Error al guardar config:', err); avisar.error(`No se pudo guardar la configuración: ${textoDeError(err)}`); }
     };
 
     const handleImportCSV = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -95,7 +96,7 @@ const ConfiguracionPage: React.FC = () => {
                 logActivity(currentUser.nombre, currentUser.rol, 'CREDENTIALS_IMPORT', `Importó ${creds.length} credenciales SRI`, 'Seguridad');
                 flash();
             }
-        } catch (err) { console.error('Error importando CSV:', err); }
+        } catch (err) { console.error('Error importando CSV:', err); avisar.error(`No se pudo importar el archivo CSV: ${textoDeError(err)}`); }
         finally { setIsImporting(false); e.target.value = ''; }
     };
 
@@ -222,8 +223,8 @@ const ConfiguracionPage: React.FC = () => {
                             </div>
                             <button style={S.outlineBtn} disabled={syncing}
                                 onClick={async () => {
-                                    if (window.confirm('¿Sincronizar el catálogo maestro?')) {
-                                        try { await seedCatalog(); logActivity(currentUser.nombre, currentUser.rol, 'CATALOG_SYNC', 'Sincronizó catálogo', 'Sistema'); } catch (err) { console.error(err); }
+                                    if (await confirmar('¿Sincronizar el catálogo maestro?')) {
+                                        try { await seedCatalog(); logActivity(currentUser.nombre, currentUser.rol, 'CATALOG_SYNC', 'Sincronizó catálogo', 'Sistema'); } catch (err) { console.error(err); avisar.error(`No se pudo sincronizar el catálogo: ${textoDeError(err)}`); }
                                     }
                                 }}>{syncing ? 'Sincronizando…' : 'Restaurar catálogo'}</button>
                         </div>
@@ -299,7 +300,7 @@ const ConfiguracionPage: React.FC = () => {
                                             <div style={{ fontSize: 11, fontFamily: MONO, color: C.faint, marginTop: 2 }}>{c.ruc}</div>
                                         </div>
                                         <button style={{ ...S.softBtn, padding: '4px 8px', fontSize: 11, background: '#FEF2F2', color: '#B91C1C' }}
-                                            onClick={() => { if (window.confirm(`¿Eliminar credencial ${c.ruc}?`)) deleteSriCredential(c.ruc); }}>Quitar</button>
+                                            onClick={async () => { if (await confirmar(`¿Eliminar credencial ${c.ruc}?`, { peligro: true, textoAceptar: 'Eliminar' })) deleteSriCredential(c.ruc); }}>Quitar</button>
                                     </div>
                                     <button style={{ ...S.softBtn, width: '100%', marginTop: 8, justifyContent: 'space-between', background: '#fff', border: `1px solid ${C.border}` }}
                                         onClick={() => toggleVisible(c.ruc)}>

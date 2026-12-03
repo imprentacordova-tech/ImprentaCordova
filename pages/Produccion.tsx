@@ -6,12 +6,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { logActivity } from '../services/activityLogService';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, PANEL_KEYFRAMES } from '../components/panelTheme';
+import { avisar, textoDeError } from '../services/avisos';
+import { aDataUrl, reducirImagen } from '../services/imagen';
 
 const ProduccionPage: React.FC = () => {
     const auth = useAuth();
     const outletContext = useOutletContext<{ currentUser?: User }>() || {};
     const currentUser = outletContext.currentUser || auth.user;
-    const { trabajos, clientes, loading, updateTrabajoStatus, updateTrabajoEvidencia } = useData();
+    const { trabajos, clientes, loading, updateTrabajoStatus, updateTrabajoEvidencia, uploadFile } = useData();
     const [selectedJob, setSelectedJob] = useState<Trabajo | null>(null);
     const [uploading, setUploading] = useState(false);
     const fileRef = useRef<HTMLInputElement>(null);
@@ -24,19 +26,29 @@ const ProduccionPage: React.FC = () => {
 
     const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
+        e.target.value = ''; // permite volver a elegir la misma foto
         if (!file || !selectedJob) return;
+        const job = selectedJob;
         setUploading(true);
         try {
-            const reader = new FileReader();
-            reader.onloadend = async () => {
-                const base64 = reader.result as string;
-                await updateTrabajoEvidencia(selectedJob.id, base64);
-                setSelectedJob({ ...selectedJob, fotoEvidenciaUrl: base64 });
-                logActivity(currentUser.nombre, currentUser.rol || 'Operador', 'FOTO_CAPTURADA', `Evidencia para orden #${selectedJob.orden}`, 'Producción');
-            };
-            reader.readAsDataURL(file);
-        } catch (err) { console.error('Error subiendo evidencia', err); }
-        finally { setUploading(false); }
+            const foto = await reducirImagen(file);
+            let url: string;
+            try {
+                // La foto va a Storage (carpeta de la orden); en la base queda solo el enlace.
+                url = await uploadFile(foto, 'trabajos', `${job.id}/evidencia_${Date.now()}`);
+            } catch (errStorage) {
+                // Plan B: si Storage no responde, se guarda achicada dentro de la orden (como antes).
+                console.warn('[Producción] Storage no disponible, se guarda la foto en la orden:', errStorage);
+                url = await aDataUrl(foto);
+            }
+            await updateTrabajoEvidencia(job.id, url);
+            setSelectedJob(prev => (prev && prev.id === job.id ? { ...prev, fotoEvidenciaUrl: url } : prev));
+            logActivity(currentUser.nombre, currentUser.rol || 'Operador', 'FOTO_CAPTURADA', `Evidencia para orden #${job.orden}`, 'Producción');
+            avisar.exito(`Foto de evidencia guardada en la orden #${job.orden}.`);
+        } catch (err) {
+            console.error('Error subiendo evidencia', err);
+            avisar.error(`No se pudo subir la foto de evidencia: ${textoDeError(err)}`);
+        } finally { setUploading(false); }
     };
 
     const handleSendToVitrina = async () => {
@@ -45,7 +57,7 @@ const ProduccionPage: React.FC = () => {
             await updateTrabajoStatus(selectedJob.id, TrabajoEstado.VITRINA, currentUser.nombre);
             logActivity(currentUser.nombre, currentUser.rol || 'Operador', 'CAMBIO_ESTADO', `Orden #${selectedJob.orden} a vitrina`, 'Producción');
             setSelectedJob(null);
-        } catch { alert('Error al procesar la orden.'); }
+        } catch (err) { avisar.error(`No se pudo procesar la orden: ${textoDeError(err)}`); }
     };
 
     const Preview: React.FC<{ src?: string; label: string }> = ({ src, label }) => (

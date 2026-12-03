@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { getActivityLog, getLogStats, purgeOldEntries, exportLogAsCSV, ActivityEntry, logActivity } from '../services/activityLogService';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
+import { avisar, textoDeError } from '../services/avisos';
 
 const ACCION_LABEL: Record<string, string> = {
     LOGIN: 'Inicio de sesión', LOGOUT: 'Cierre de sesión',
@@ -42,7 +43,7 @@ const RegistroActividadPage: React.FC = () => {
             await purgeOldEntries();
             setLog(await getActivityLog());
             setStats(await getLogStats());
-        } catch (e) { console.error('[RegistroActividad]', e); }
+        } catch (e) { console.error('[RegistroActividad]', e); avisar.error(`No se pudo cargar el registro: ${textoDeError(e)}`); }
         finally { setLoading(false); }
     };
     useEffect(() => { refresh(); }, []);

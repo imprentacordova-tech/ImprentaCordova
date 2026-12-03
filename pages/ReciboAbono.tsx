@@ -5,6 +5,7 @@ import { useData } from '../contexts/DataContext';
 import { Trabajo, Cliente } from '../types';
 import { formatCurrency, generateWhatsAppLink } from '../utils';
 import { PrinterIcon, CordovaLogo, WhatsAppIcon, CloseIcon, ArrowLeftIcon } from '../components/Icons';
+import { avisar } from '../services/avisos';
 
 const ReciboAbonoPage: React.FC = () => {
     const { trabajoId } = useParams<{ trabajoId: string }>();
@@ -66,7 +67,7 @@ const ReciboAbonoPage: React.FC = () => {
         if (phone) {
             window.open(generateWhatsAppLink(phone, message), '_blank');
         } else {
-            alert("El cliente no tiene número de celular registrado.");
+            avisar.info("El cliente no tiene número de celular registrado.");
         }
     };
 

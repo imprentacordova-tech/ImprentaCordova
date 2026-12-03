@@ -20,6 +20,7 @@ import {
     type ModeloImpresion
 } from '../services/printModels';
 import { CalibradorRegistro, useCalibracion } from '../components/print/CalibradorRegistro';
+import { avisar } from '../services/avisos';
 
 // El confeti solo aparece al cerrar una venta: no tiene por qué viajar en el chunk de la página.
 const Confetti = React.lazy(() => import('react-confetti'));
@@ -239,7 +240,7 @@ const NotaDeVentaPage: React.FC = () => {
             await html2pdf().set(opt).from(element).save();
         } catch (error) {
             console.error("Error generando PDF", error);
-            alert("Hubo un error al generar el PDF. El sistema abrirá la ventana de impresión.");
+            avisar.error("Hubo un error al generar el PDF. El sistema abrirá la ventana de impresión.");
             window.print();
         } finally {
             setIsGenerating(false);

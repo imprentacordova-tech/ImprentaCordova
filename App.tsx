@@ -5,6 +5,7 @@ import { puedeVer } from './services/permisos';
 import { useAuth } from './contexts/AuthContext';
 import Layout from './components/Layout';
 import { Loader2Icon } from './components/Icons';
+import Avisos from './components/ui/Avisos';
 
 // ── Lazy-loaded Public Pages ─────────────────────────────────────────────
 const VisualLanding = React.lazy(() => import('./pages/VisualLanding'));
@@ -99,6 +100,7 @@ const LoginGate: React.FC = () => {
 const App: React.FC = () => {
   return (
     <HashRouter>
+      <Avisos />
       <Suspense fallback={<PageLoader />}>
         <Routes>
           {/* Public Routes */}

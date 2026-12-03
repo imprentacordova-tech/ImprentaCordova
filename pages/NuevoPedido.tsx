@@ -24,6 +24,7 @@ import { MASTER_CATALOG } from '../services/catalogData';
 import { guardarBorrador, leerBorrador } from '../services/sesion';
 import { ProductVisual } from '../components/ProductVisual';
 import { extensionDesactualizada, avisoActualizarExtension } from '../services/versionExtension';
+import { avisar } from '../services/avisos';
 
 /**
  * Nueva Orden Unificada — Sistema "Marino & Oro"
@@ -2388,7 +2389,7 @@ const NuevoPedidoPage: React.FC = () => {
                                     onClick={() => {
                                         if (step === 3) {
                                             if (!cliente && !(tempClient?.nombre || tempClient?.cedula)) {
-                                                alert('Por favor selecciona o registra un cliente para continuar al paso de Pago.');
+                                                avisar.info('Por favor selecciona o registra un cliente para continuar al paso de Pago.');
                                                 return;
                                             }
                                             if (!sriEstablecimiento.trim()) setSriEstablecimiento('001');

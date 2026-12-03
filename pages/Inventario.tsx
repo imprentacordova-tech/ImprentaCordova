@@ -8,6 +8,7 @@ import { useOutletContext } from 'react-router-dom';
 import { logActivity } from '../services/activityLogService';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
+import { confirmar, avisar, textoDeError } from '../services/avisos';
 
 const UNIDADES = ['Resmas', 'Pliegos', 'Metros', 'Unidades', 'Kilos'];
 
@@ -95,7 +96,7 @@ const InventarioPage: React.FC = () => {
                         });
                     }
                     logActivity(currentUser.nombre, currentUser.rol, 'INVENTARIO_MODIFICADO', 'Importó inventario en bloque', 'Insumos');
-                } catch (err) { console.error('Error importando CSV', err); }
+                } catch (err) { console.error('Error importando CSV', err); avisar.error(`No se pudo importar el archivo CSV: ${textoDeError(err)}`); }
                 finally { setIsImporting(false); if (fileRef.current) fileRef.current.value = ''; }
             },
             error: (err) => { console.error('Error CSV', err); setIsImporting(false); },
@@ -198,7 +199,7 @@ const InventarioPage: React.FC = () => {
                                                 <button style={{ ...S.softBtn, padding: '6px 10px', fontSize: 11.5 }} onClick={() => setItemToEdit(i)}>Editar</button>
                                                 <button
                                                     style={{ ...S.softBtn, padding: '6px 10px', fontSize: 11.5, background: '#FEF2F2', color: '#B91C1C' }}
-                                                    onClick={() => { if (window.confirm(`¿Eliminar "${i.item}"?`)) { deleteInventoryItem(i.id); logActivity(currentUser.nombre, currentUser.rol, 'INVENTARIO_MODIFICADO', `Retiró: ${i.item}`, 'Insumos'); } }}
+                                                    onClick={async () => { if (await confirmar(`¿Eliminar "${i.item}"?`, { peligro: true, textoAceptar: 'Eliminar' })) { deleteInventoryItem(i.id); logActivity(currentUser.nombre, currentUser.rol, 'INVENTARIO_MODIFICADO', `Retiró: ${i.item}`, 'Insumos'); } }}
                                                 >Quitar</button>
                                             </span>
                                         </div>

@@ -13,6 +13,7 @@ import { esRezagadoDeRetiro, diasEnVitrina, mensajeRecordatorio } from '../servi
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
 import ModalDespachoEntrega from '../components/orders/ModalDespachoEntrega';
 import QrScannerModal from '../components/orders/QrScannerModal';
+import { avisar } from '../services/avisos';
 
 const horasEn = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 3600000));
 const diasEn = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
@@ -124,7 +125,7 @@ const RetirosPage: React.FC = () => {
             setExpressPin('');
         } catch (err) {
             console.error('Error al adelantar orden:', err);
-            alert('No se pudo adelantar el estado de la orden.');
+            avisar.error('No se pudo adelantar el estado de la orden.');
         }
     };
 
@@ -198,7 +199,7 @@ const RetirosPage: React.FC = () => {
         }
 
         if (!cliente?.telefono?.length) {
-            alert('Notificación por correo enviada. El cliente no tiene teléfono registrado para WhatsApp.');
+            avisar.info('Notificación por correo enviada. El cliente no tiene teléfono registrado para WhatsApp.');
             return;
         }
 

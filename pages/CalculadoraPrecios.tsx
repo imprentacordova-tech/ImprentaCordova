@@ -9,6 +9,7 @@ import { useData } from '../contexts/DataContext';
 import { ProductManagementModal } from '../components/ProductManagementModal';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
+import { avisar, textoDeError } from '../services/avisos';
 
 type Mode = 'OFFSET' | 'DIGITAL' | 'CONFIG' | 'HUB';
 
@@ -418,7 +419,7 @@ const CalculadoraPreciosPage: React.FC = () => {
             setCosts(newCosts);
             await logActivity(currentUser?.nombre || 'Admin', currentUser?.rol || 'Administrador', 'CAMBIO_CONFIG', 'Actualización de parámetros de costos', 'Producción');
             setMode('OFFSET');
-        } catch (err) { console.error('[Calculadora] error al guardar:', err); alert('Error al guardar la configuración.'); }
+        } catch (err) { console.error('[Calculadora] error al guardar:', err); avisar.error(`No se pudo guardar la configuración: ${textoDeError(err)}`); }
         finally { setLoading(false); }
     };
 
@@ -433,9 +434,9 @@ const CalculadoraPreciosPage: React.FC = () => {
             };
             const existing = JSON.parse(localStorage.getItem('pending_order_items') || '[]');
             localStorage.setItem('pending_order_items', JSON.stringify([...existing, newItem]));
-            alert('Ítem agregado al pedido. Redirigiendo…');
+            avisar.exito('Ítem agregado al pedido. Redirigiendo…');
             navigate('/nuevo?action=resume');
-        } catch (err) { console.error('Error al añadir al pedido:', err); }
+        } catch (err) { console.error('Error al añadir al pedido:', err); avisar.error(`No se pudo añadir al pedido: ${textoDeError(err)}`); }
     };
 
     const handleFinalSave = async (product: Producto | Producto[]) => {
@@ -443,11 +444,11 @@ const CalculadoraPreciosPage: React.FC = () => {
             const products = Array.isArray(product) ? product : [product];
             const { error } = await supabase.from('productos').insert(products.map(p => ({ ...p, id: undefined })));
             if (error) throw error;
-            alert('Producto(s) guardado(s) en el catálogo.');
+            avisar.exito('Producto(s) guardado(s) en el catálogo.');
             setShowSaveModal(false);
             refreshData();
             logActivity(currentUser?.nombre || 'Admin', currentUser?.rol || 'Administrador', 'CREATE_PRODUCT', `Creado desde calculadora: ${Array.isArray(product) ? product.length + ' productos' : product.nombre}`, 'Catálogo');
-        } catch (err) { console.error('Error al guardar en catálogo:', err); alert('Error al guardar en el catálogo.'); }
+        } catch (err) { console.error('Error al guardar en catálogo:', err); avisar.error(`No se pudo guardar en el catálogo: ${textoDeError(err)}`); }
     };
 
     const tabs: { id: Mode; label: string }[] = [

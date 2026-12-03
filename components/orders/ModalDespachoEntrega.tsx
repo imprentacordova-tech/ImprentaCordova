@@ -8,6 +8,8 @@ import { logActivity } from '../../services/activityLogService';
 import { notifyOrderDeliveredEmail } from '../../services/emailNotificationService';
 import PhotoCapture from './PhotoCapture';
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../panelTheme';
+import { avisar } from '../../services/avisos';
+import { reducirImagen } from '../../services/imagen';
 
 // Igual que en NotaDeVenta: el confeti se descarga recién cuando se despacha.
 const Confetti = React.lazy(() => import('react-confetti'));
@@ -162,10 +164,10 @@ export const ModalDespachoEntrega: React.FC<ModalDespachoEntregaProps> = ({
             let photoUrl = '';
             if (fotoRetiro) {
                 try {
-                    photoUrl = await uploadFile(fotoRetiro, 'trabajos', `${trabajo.id}/retiro_${Date.now()}`);
+                    photoUrl = await uploadFile(await reducirImagen(fotoRetiro), 'trabajos', `${trabajo.id}/retiro_${Date.now()}`);
                 } catch (uploadErr) {
                     // La foto es un extra: si falla el bucket/política, la entrega sigue.
-                    console.warn('[Despacho] No se pudo subir la foto de retiro; se entrega sin foto:', uploadErr);
+                    console.warn('[Despacho] No se pudo subir la foto de retiro; se entrega sin foto:', uploadErr); avisar.info('La foto de retiro no se pudo subir; la entrega se registra igual, sin foto.');
                 }
             }
 
@@ -229,7 +231,7 @@ export const ModalDespachoEntrega: React.FC<ModalDespachoEntregaProps> = ({
     const handleEnviarWhatsApp = () => {
         const telefono = cliente?.telefono?.[0];
         if (!telefono) {
-            alert('El cliente no tiene un teléfono registrado para WhatsApp.');
+            avisar.info('El cliente no tiene un teléfono registrado para WhatsApp.');
             return;
         }
 
