@@ -18,13 +18,22 @@
 
   // 1) La web pide lanzar la solicitud SRI.
   window.addEventListener('message', (event) => {
-    if (event.source !== window) return;
+    // Misma ventana Y mismo origen: un iframe o una pestaña ajena no puede
+    // abrir el SRI por la extensión.
+    if (event.source !== window || event.origin !== window.location.origin) return;
     const data = event.data;
     if (!data || data.type !== 'CORDOVA_SRI_LAUNCH') return;
 
+    // Solo los campos conocidos y con forma válida (RUC, hojas, tipo…).
+    const payload = self.CordovaSeguridad && self.CordovaSeguridad.limpiarLanzamiento(data.payload);
+    if (!payload) {
+      console.warn('[Cordova Bridge] Pedido de solicitud con datos inválidos: ignorado.');
+      return;
+    }
+
     try {
       chrome.runtime.sendMessage(
-        { action: 'launchSriSolicitud', payload: data.payload || {} },
+        { action: 'launchSriSolicitud', payload },
         () => { void chrome.runtime.lastError; },
       );
     } catch (e) {
@@ -72,7 +81,7 @@
   );
 
   window.addEventListener('message', (event) => {
-    if (event.source !== window) return;
+    if (event.source !== window || event.origin !== window.location.origin) return;
     if (!event.data || event.data.type !== 'CORDOVA_BRIDGE_PING') return;
     anunciar();
   });

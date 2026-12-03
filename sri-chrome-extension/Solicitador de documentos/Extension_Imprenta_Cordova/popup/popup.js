@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Helper para cambiar vistas entre pestañas
   function switchSection(rucOrMode) {
-    const isImp = (rucOrMode === '0702065319001' || rucOrMode === 'imprenta');
+    const isImp = (rucOrMode === CordovaSeguridad.IMPRENTA.ruc || rucOrMode === 'imprenta');
     if (isImp) {
       sectionCliente.style.display = 'none';
       sectionImprenta.style.display = 'block';
@@ -228,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!res.cordovaCaducidad) { info.textContent = ''; return; }
     const meses = res.cordovaCaducidadMeses;
     const alerta = res.cordovaCaducidadAlerta === true;
-    info.innerHTML = `📅 Última caducidad: <b>${res.cordovaCaducidad}</b>${meses ? ` · ${meses} meses` : ''}${alerta ? ' <span style="color:#B45309;font-weight:700;">⚠️ obligaciones pendientes</span>' : ''}`;
+    info.innerHTML = `📅 Última caducidad: <b>${CordovaSeguridad.esc(res.cordovaCaducidad)}</b>${meses ? ` · ${CordovaSeguridad.esc(meses)} meses` : ''}${alerta ? ' <span style="color:#B45309;font-weight:700;">⚠️ obligaciones pendientes</span>' : ''}`;
   });
 
   // Mostrar las solicitudes pendientes de aceptar (bandeja de la imprenta).
@@ -238,7 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const list = res.cordova_solicitudes_pendientes || [];
     if (!list.length) { el.textContent = ''; return; }
     const primeros = list.slice(0, 2).map(s => `${s.ruc} · ${s.razon || ''}`).join(' | ');
-    el.innerHTML = `📥 <b>${list.length}</b> pendiente(s) de aceptar: ${primeros}`;
+    el.innerHTML = `📥 <b>${list.length}</b> pendiente(s) de aceptar: ${CordovaSeguridad.esc(primeros)}`;
   });
 
   docChips.forEach(chip => {
@@ -291,7 +291,7 @@ document.addEventListener('DOMContentLoaded', () => {
       chrome.storage.local.get(['cordova_preferred_print_model', 'cordova_pending_order', 'current_session_ruc', 'cordovaDocType', 'cordovaBlocks'], (res) => {
         const preferredModel = res.cordova_preferred_print_model || 'sri-sobre-preimpreso';
         const pending = res.cordova_pending_order || {};
-        const ruc = pending.clientRuc || res.current_session_ruc || '0702065319001';
+        const ruc = pending.clientRuc || res.current_session_ruc || CordovaSeguridad.IMPRENTA.ruc;
         const docNames = {
           "0": "Facturas",
           "1": "Notas de Venta",
@@ -333,7 +333,7 @@ document.addEventListener('DOMContentLoaded', () => {
       chrome.storage.local.get(['cordova_preferred_comercial_model', 'cordova_pending_order', 'current_session_ruc'], (res) => {
         const preferredModel = res.cordova_preferred_comercial_model || 'comercial-sobre-preimpreso';
         const pending = res.cordova_pending_order || {};
-        const ruc = pending.clientRuc || res.current_session_ruc || '0702065319001';
+        const ruc = pending.clientRuc || res.current_session_ruc || CordovaSeguridad.IMPRENTA.ruc;
 
         const params = new URLSearchParams({
           mode: preferredModel,
@@ -360,7 +360,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnOpenNota.addEventListener('click', () => {
       chrome.storage.local.get(['cordova_pending_order', 'current_session_ruc'], (res) => {
         const pending = res.cordova_pending_order || {};
-        const ruc = pending.clientRuc || res.current_session_ruc || '0702065319001';
+        const ruc = pending.clientRuc || res.current_session_ruc || CordovaSeguridad.IMPRENTA.ruc;
 
         const params = new URLSearchParams({
           mode: 'nota-sobre-preimpreso',
@@ -393,7 +393,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const div = document.createElement('div');
       div.className = 'console-entry';
       const time = new Date().toLocaleTimeString('es-EC', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      div.innerHTML = `<span class="console-time">[${time}]</span> <span class="console-msg">${msg}</span>`;
+      div.innerHTML = `<span class="console-time">[${time}]</span> <span class="console-msg">${CordovaSeguridad.esc(msg)}</span>`;
       elLogContainer.appendChild(div);
       elLogContainer.scrollTop = elLogContainer.scrollHeight;
   }

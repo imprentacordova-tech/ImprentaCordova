@@ -1,7 +1,7 @@
 # TABLERO — Imprenta Córdova · Versión final
 
 **Meta:** sistema listo para operar el **lunes 7 de diciembre de 2026**.
-**Avance global: 81 %** (sitio público 72 % · panel interno 70 % · extensión 72 %). Auditoría del 30-nov hecha con 3 agentes.
+**Avance global: 84 %** (sitio público 72 % · panel interno 72 % · extensión 82 %). Auditoría del 30-nov hecha con 3 agentes.
 
 Regla: cada día se cierra con tests + build en verde, cambios subidos y este tablero actualizado.
 
@@ -13,7 +13,7 @@ Regla: cada día se cierra con tests + build en verde, cambios subidos y este ta
 |---|---|---|---|---|
 | 1 | lun 30-nov | Contraseñas cifradas · fotos fuera de GitHub · claves SRI de clientes solo por el servidor | Claude | ✅ hecho |
 | 2 | mar 1-dic | Rutas protegidas por rol · impresiones con sesión · borrar maqueta `/panel-interno` · registro de actividad imposible de borrar | Claude | ✅ hecho (falta correr 1 SQL) |
-| 3 | mié 2-dic | Extensión segura: sin `new Function`, mensajes validados, textos escapados, RUC de la imprenta configurable | Claude | pendiente |
+| 3 | mié 2-dic | Extensión segura: sin `new Function`, mensajes validados, textos escapados, RUC de la imprenta configurable | Claude | ✅ hecho (v3.3.0) |
 | 4 | jue 3-dic | Extensión robusta: «Reintentar paso», aviso «sin sesión / actualizá», aviso «el SRI cambió» | Claude | pendiente |
 | 5 | vie 4-dic | Panel pulido: avisos propios en vez de `alert()`, errores visibles, fotos de evidencia a Storage, menú ordenado | Claude | pendiente |
 | 6 | sáb 5-dic | Sitio público: datos reales en un solo lugar, mapa, robots/sitemap, URLs indexables, botón fijo «Pedir en línea» en celular, 2 MB de imágenes sin uso fuera | Claude + **dueño (datos y fotos)** | pendiente |
@@ -56,3 +56,4 @@ Inventario completo de pantallas y botones (46 pantallas, 207 botones, con % de 
 - **1-dic** — Día 2: permisos reales por rol (Operador no entra a Usuarios, Auditoría, Configuración ni Flujo de Caja; Diseñador tampoco a Cobros ni Facturación), hojas de impresión con sesión, maqueta `/panel-interno` borrada (1.340 líneas), la página pública ya no borra el registro de actividad en cada visita. Inventario de 46 pantallas y 207 botones.
 - **1-dic** — Día 3 (parte 1), pedido del dueño «la extensión es muy sensible»: extensión v3.1.0 en **modo profesional**. Asistido de fábrica (cada paso con botón «Continuar» / «Detener»); solo actúa si el operador tocó «Iniciar solicitud»; elegir cantidad ya no arranca nada; el envío final al SRI siempre pide confirmación con resumen (cliente, RUC, documento, hojas). 6 tests nuevos que lo vigilan.
 - **1-dic** — Pedido del dueño: extensión v3.2.0. Al terminar la solicitud en el SRI crea la orden y abre la web en esa orden con una ventana para confirmar solo **abono, celular (¿es el mismo?) y actividad**. Si la solicitud se lanzó desde Nueva Orden, vuelve sola a esa pestaña.
+- **3-dic** — Día 3 cerrado: extensión v3.3.0 **segura**. Se quitó el código que ejecutaba instrucciones tomadas de la página (`new Function`, no lo usaba nadie); la extensión solo acepta pedidos de imprentacordova.net y con datos válidos (RUC de 10/13 dígitos, hojas 1–5000, tipo de documento); solo el portal del SRI puede pedirle clics; los textos del SRI se escapan antes de mostrarse; RUC y código 8634 en un solo lugar (`seguridad.js`). 12 tests nuevos.

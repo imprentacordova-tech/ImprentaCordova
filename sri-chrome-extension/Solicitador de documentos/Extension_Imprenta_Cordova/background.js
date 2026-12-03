@@ -1,3 +1,6 @@
+// Filtro de datos externos y datos fijos de la imprenta (CordovaSeguridad).
+importScripts('seguridad.js');
+
 // Consulta de trabajos listos en Vitrina (100% GRATIS - CERO TOKENS DE IA)
 async function actualizarBadgeRetiros() {
   try {
@@ -80,7 +83,10 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
   if (request.action === "launchSriSolicitud") {
     // La app web (Paso 2) pidió lanzar la solicitud SRI con el documento y la
     // cantidad ya configurados. Guardamos el payload y abrimos el portal.
-    const p = request.payload || {};
+    // Solo desde el panel de la imprenta y con datos de forma válida.
+    if (!self.CordovaSeguridad.esDelPanel(sender && sender.url)) return;
+    const p = self.CordovaSeguridad.limpiarLanzamiento(request.payload);
+    if (!p) return;
     const payload = {
       ...p,
       originTabId: sender.tab ? sender.tab.id : null,
@@ -147,12 +153,13 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     return;
   }
 
-  if (request.action === "callFunction" && sender.tab) {
+  // Solo el content script del portal del SRI puede pedir llamar funciones del portal.
+  if (request.action === "callFunction" && sender.tab && self.CordovaSeguridad.esDelSri(sender.url)) {
     chrome.scripting.executeScript({
       target: { tabId: sender.tab.id },
       world: "MAIN",
-      args: [request.funcName],
-      func: (fnName) => {
+      args: [request.funcName, self.CordovaSeguridad.IMPRENTA.ruc, self.CordovaSeguridad.IMPRENTA.codigo],
+      func: (fnName, rucImprenta, codigoImprenta) => {
         // Los diálogos se anulan SOLO mientras dura esta llamada y se restauran
         // en el finally. Antes quedaban anulados para toda la vida de la página:
         // después de automatizar un paso, el portal seguía auto-aceptando todo
@@ -184,7 +191,7 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
               ? (radios.find(r => r.value === '0') || radios[0])
               : (radios.find(r => r.value === '1') || radios.find(r => r.value !== '0'));
             const nombreInput = metodo === 'ruc' ? 'ruc' : 'numero';
-            const valor = metodo === 'ruc' ? '0702065319001' : '8634';
+            const valor = metodo === 'ruc' ? rucImprenta : codigoImprenta;
 
             if (radio) {
               radio.checked = true;

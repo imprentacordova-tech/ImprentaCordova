@@ -25,13 +25,13 @@ let _renovadorAutomatizacion = null;
 /** Abre la ventana: los diálogos del portal pasan a auto-aceptarse. */
 function activarAutomatizacion() {
   try {
-    window.postMessage({ type: 'SRI_AUTOMATION_ON' }, '*');
+    window.postMessage({ type: 'SRI_AUTOMATION_ON' }, window.location.origin);
   } catch (e) { /* la página pudo navegar */ }
 
   if (_renovadorAutomatizacion === null) {
     // Renovar a la mitad del TTL para que un paso lento no la pierda.
     _renovadorAutomatizacion = setInterval(() => {
-      try { window.postMessage({ type: 'SRI_AUTOMATION_ON' }, '*'); } catch (e) { }
+      try { window.postMessage({ type: 'SRI_AUTOMATION_ON' }, window.location.origin); } catch (e) { }
     }, 12000);
   }
 }
@@ -43,7 +43,7 @@ function desactivarAutomatizacion() {
     _renovadorAutomatizacion = null;
   }
   try {
-    window.postMessage({ type: 'SRI_AUTOMATION_OFF' }, '*');
+    window.postMessage({ type: 'SRI_AUTOMATION_OFF' }, window.location.origin);
   } catch (e) { /* la página pudo navegar */ }
 }
 
@@ -148,10 +148,10 @@ function showCordovaWarningCard(title, message, onDismiss = null) {
   card.className = 'cordova-warning-card';
   card.innerHTML = `
     <div class="warn-header">
-      <div class="warn-title">⚠️ ${title}</div>
+      <div class="warn-title">⚠️ ${CordovaSeguridad.esc(title)}</div>
       <button id="cdv-warn-close" style="background: none; border: none; font-size: 16px; cursor: pointer; color: #64748b;">&times;</button>
     </div>
-    <div class="warn-body">${message}</div>
+    <div class="warn-body" style="white-space: pre-line;">${CordovaSeguridad.esc(message)}</div>
     <button class="warn-btn" id="cdv-warn-ok">Entendido</button>
   `;
   document.body.appendChild(card);
@@ -560,7 +560,7 @@ function injectSRILoginAssistant() {
         👤 Cliente (Manual)
       </button>
       <button type="button" id="cdv-btn-login-mode-imprenta" class="mode-btn imprenta">
-        🏢 Imprenta (Auto 0702065319001)
+        🏢 Imprenta (Auto ${CordovaSeguridad.IMPRENTA.ruc})
       </button>
     </div>
   `;
@@ -589,7 +589,7 @@ function injectSRILoginAssistant() {
     // La clave vive en storage.session (memoria; se borra al cerrar Chrome), no en disco.
     chrome.storage.local.get(['cordova_imprenta_ruc'], (local) => chrome.storage.session.get(['cordova_imprenta_pass'], (sess) => {
       const creds = { ...local, ...sess };
-      const ruc = creds.cordova_imprenta_ruc || '0702065319001';
+      const ruc = creds.cordova_imprenta_ruc || CordovaSeguridad.IMPRENTA.ruc;
       const pass = creds.cordova_imprenta_pass || '';
 
       if (!pass) {
@@ -657,7 +657,7 @@ function detectActiveSRIRuc() {
     }
 
     const bodyText = document.body ? (document.body.textContent || '') : '';
-    if (bodyText.includes('0702065319001')) return '0702065319001';
+    if (bodyText.includes(CordovaSeguridad.IMPRENTA.ruc)) return CordovaSeguridad.IMPRENTA.ruc;
 
     const anyRucMatch = bodyText.match(/\b\d{10}001\b/);
     if (anyRucMatch) return anyRucMatch[0];
@@ -1387,13 +1387,13 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
 
   if (activeRuc) {
     chrome.storage.local.set({ current_session_ruc: activeRuc });
-    isImprenta = (activeRuc === '0702065319001');
+    isImprenta = (activeRuc === CordovaSeguridad.IMPRENTA.ruc);
   } else {
     if (isSRILoginScreen()) {
       chrome.storage.local.set({ current_session_ruc: null });
       isImprenta = false;
     } else {
-      isImprenta = (config.current_session_ruc === '0702065319001');
+      isImprenta = (config.current_session_ruc === CordovaSeguridad.IMPRENTA.ruc);
     }
   }
 
@@ -1552,14 +1552,14 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
       // del popup: se elige el método (código/RUC) y si se envía directo o por UI.
       const metodo = config.flow_metodo === 'ruc' ? 'ruc' : 'codigo';
       const camposBusqueda = metodo === 'ruc'
-        ? { accion: 'siguiente', FR: '0', ruc: '0702065319001', lineasPagina: '' }
-        : { accion: 'siguiente', FR: '1', numero: '8634', lineasPagina: '' };
+        ? { accion: 'siguiente', FR: '0', ruc: CordovaSeguridad.IMPRENTA.ruc, lineasPagina: '' }
+        : { accion: 'siguiente', FR: '1', numero: CordovaSeguridad.IMPRENTA.codigo, lineasPagina: '' };
 
       await waitForElement('input[type="radio"][name="FR"]', 8000).catch(() => null);
 
       const buscar = () => {
       if (config.flow_simulacion === true) {
-        showCordovaToastHud(`🧪 Simulación: buscaría por ${metodo === 'ruc' ? 'RUC 0702065319001' : 'código 8634'} (no envío).`);
+        showCordovaToastHud(`🧪 Simulación: buscaría por ${metodo === 'ruc' ? `RUC ${CordovaSeguridad.IMPRENTA.ruc}` : `código ${CordovaSeguridad.IMPRENTA.codigo}`} (no envío).`);
       } else if (config.flow_directo !== false) {
         postFormNavegando('/facturacion-internet/preimpresos/seleccionar-imprenta.jspa', camposBusqueda);
       } else {
@@ -1586,8 +1586,8 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
       const row = dataRows.find(tr => {
         const text = tr.textContent.toUpperCase();
         return text.includes('CORDOVA RODRIGUEZ PEDRO MANUEL') || 
-               text.includes('0702065319001') || 
-               text.includes('8634') ||
+               text.includes(CordovaSeguridad.IMPRENTA.ruc) || 
+               text.includes(CordovaSeguridad.IMPRENTA.codigo) ||
                text.includes('IMPRENTA CORDOVA');
       });
 
@@ -1762,8 +1762,8 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
         // campos editables y, al guardar desde ahí, se crea la orden.
         showCordovaWarningCard(
           'Faltan datos del cliente',
-          `No se pudo leer <b>${resultado.faltan.join('</b> ni <b>')}</b> de la pantalla del SRI, ` +
-          'así que la orden NO se registró para no dejar un trabajo sin dueño.<br><br>' +
+          `No se pudo leer ${resultado.faltan.join(' ni ')} de la pantalla del SRI, ` +
+          'así que la orden NO se registró para no dejar un trabajo sin dueño.\n\n' +
           'Completá los datos en el panel de la derecha y guardá: desde ahí se registra.',
         );
       } else {

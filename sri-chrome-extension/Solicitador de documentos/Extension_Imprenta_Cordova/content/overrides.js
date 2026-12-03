@@ -6,6 +6,10 @@
  * el que se pueden llamar las funciones JSP del portal (`siguientePaso`,
  * `habilitar`, `nextPage`…). El content script normal vive aislado y no las ve.
  *
+ * Antes además ejecutaba como código el `href`/`onclick` de cualquier elemento
+ * que le pidieran (`new Function`). Nadie lo usaba y era una puerta abierta: se
+ * quitó. Las funciones del portal se llaman por nombre desde background.js.
+ *
  * ⚠️ DIÁLOGOS NATIVOS — por qué están condicionados
  * -------------------------------------------------
  * Antes este archivo reemplazaba `window.confirm` por `() => true` y
@@ -65,48 +69,6 @@
       automatizacionHasta = 0;
       return;
     }
-
-    // Los clics automáticos solo valen mientras la automatización está activa (TTL):
-    // fuera de ella, ningún script de la página puede pedirle clics a la extensión.
-    if (data.type === 'SRI_CLICK' && automatizacionActiva()) {
-      ejecutarClick(data.xpath);
-    }
   });
 
-  /**
-   * Hace clic en un elemento del portal respetando cómo está cableado:
-   * `href="javascript:…"`, `onclick` o clic normal.
-   */
-  function ejecutarClick(xpath) {
-    console.log('[Cordova SRI] Clic solicitado sobre:', xpath);
-    try {
-      const el = document.evaluate(xpath, document, null, XPathResult.FIRST_ORDERED_NODE_TYPE, null).singleNodeValue;
-      if (!el) {
-        console.warn('[Cordova SRI] No se encontró el elemento para el clic.');
-        return;
-      }
-
-      const href = el.getAttribute('href');
-      const onclick = el.getAttribute('onclick');
-
-      if (href && href.startsWith('javascript:')) {
-        new Function(href.replace('javascript:', ''))();
-        return;
-      }
-
-      if (onclick) {
-        try {
-          new Function(onclick.replace(/^javascript:/i, '')).call(el);
-          el.click(); // además del handler, el clic normal para que quede seleccionado
-        } catch (e) {
-          el.click();
-        }
-        return;
-      }
-
-      el.click();
-    } catch (e) {
-      console.error('[Cordova SRI] Error al hacer clic:', e);
-    }
-  }
 })();
