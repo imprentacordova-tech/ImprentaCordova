@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { HashRouter, Routes, Route, Navigate, Outlet, useSearchParams, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useSearchParams, useLocation } from 'react-router-dom';
 import { rutaDeVuelta } from './services/sesion';
 import { puedeVer } from './services/permisos';
 import { useAuth } from './contexts/AuthContext';
@@ -62,7 +62,7 @@ const SinPermiso: React.FC = () => (
   <div style={{ padding: 48, textAlign: 'center' }}>
     <h1 style={{ fontSize: 20, fontWeight: 700, color: '#0A1140', margin: '0 0 8px' }}>No tenés acceso a esta sección</h1>
     <p style={{ fontSize: 14, color: '#6B7590', margin: '0 0 20px' }}>Si la necesitás, pedile a un administrador que cambie tu rol.</p>
-    <a href="#/dashboard" style={{ color: '#16309B', fontWeight: 700 }}>Volver al panel</a>
+    <a href="/dashboard" style={{ color: '#16309B', fontWeight: 700 }}>Volver al panel</a>
   </div>
 );
 
@@ -99,7 +99,7 @@ const LoginGate: React.FC = () => {
 // ── Main App ─────────────────────────────────────────────────────────────
 const App: React.FC = () => {
   return (
-    <HashRouter>
+    <BrowserRouter>
       <Avisos />
       <Suspense fallback={<PageLoader />}>
         <Routes>
@@ -152,7 +152,7 @@ const App: React.FC = () => {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Suspense>
-    </HashRouter>
+    </BrowserRouter>
   );
 };
 

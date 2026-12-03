@@ -14,7 +14,10 @@ import {
 } from '../components/Icons';
 import { avisar, confirmar } from '../services/avisos';
 
-const WA_NUM = '593993083943';
+import { BarraMovilPedido } from '../components/public/BarraMovilPedido';
+import { NEGOCIO } from '../services/negocio';
+
+const WA_NUM = NEGOCIO.whatsapp;
 
 const ESTADO_CONFIG: Record<TrabajoEstado, { label: string; badge: string; aura: string; desc: string }> = {
     [TrabajoEstado.PENDIENTE]: {
@@ -459,7 +462,7 @@ export const TrackingPage: React.FC = () => {
                                                 <span>Consultar por WhatsApp</span>
                                             </a>
                                             <a
-                                                href="tel:+593993083943"
+                                                href={`tel:${NEGOCIO.telefonoE164}`}
                                                 className="inline-flex items-center justify-center p-2.5 bg-white border border-slate-300 rounded-xl text-slate-700 hover:bg-slate-100 transition-all"
                                                 aria-label="Llamar"
                                             >
@@ -479,15 +482,16 @@ export const TrackingPage: React.FC = () => {
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
                     <div className="flex items-center gap-3">
                         <img src="/LOGO.png" alt="Imprenta Córdova" width={225} height={225} loading="lazy" className="h-7 w-auto" />
-                        <span>© 2026 Imprenta Córdova · SRI 001-001 · Machala</span>
+                        <span>© 2026 Imprenta Córdova · SRI 001-001 · {NEGOCIO.direccion.ciudad}</span>
                     </div>
                     <div className="flex gap-4 font-semibold">
                         <a href="/" className="hover:text-brand-blue">Inicio</a>
                         <a href="/vitrina" className="hover:text-brand-blue">Catálogo</a>
-                        <a href="tel:+593993083943" className="hover:text-brand-blue">+593 99 308 3943</a>
+                        <a href={`tel:${NEGOCIO.telefonoE164}`} className="hover:text-brand-blue">{NEGOCIO.telefono}</a>
                     </div>
                 </div>
             </footer>
+            <BarraMovilPedido mensajeWhatsApp="Hola Imprenta Córdova, quiero consultar el estado de mi pedido." />
         </div>
     );
 };

@@ -13,8 +13,9 @@ import {
     type SolicitudWebInput, type TramiteSolicitud,
 } from '../services/solicitudesWebService';
 import { WhatsAppIcon, Check, ArrowRight, ShieldCheck, Sparkles, Loader2Icon, Search, FileText, Clock } from '../components/Icons';
+import { NEGOCIO } from '../services/negocio';
 
-const WA_TALLER = '593993083943';
+const WA_TALLER = NEGOCIO.whatsapp;
 const EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 
 /** Precio de referencia del talonario con esa cantidad de hojas (catálogo semilla). */

@@ -5,13 +5,15 @@ import { generateWhatsAppLink } from '../utils';
 import { SEO } from '../components/SEO';
 import PublicNavbar from '../components/PublicNavbar';
 import { RucValidatorWidget } from '../components/public/RucValidatorWidget';
+import { BarraMovilPedido } from '../components/public/BarraMovilPedido';
+import { NEGOCIO, direccionCorta, enlaceMapa, horarioTexto, mapaIncrustado } from '../services/negocio';
 import { CotizadorRapido } from '../components/public/CotizadorRapido';
 import {
     WhatsAppIcon, Sparkles, Check, ArrowRight, Clock,
     Phone, Star, Truck, MapPin, BoltIcon, PaletteIcon,
 } from '../components/Icons';
 
-const WA = (msg: string) => generateWhatsAppLink('593993083943', msg);
+const WA = (msg: string) => generateWhatsAppLink(NEGOCIO.whatsapp, msg);
 const IMG = (n: string) => `/images/landing/${n}`;
 
 // Íconos SVG (no emoji): se ven igual en todos los teléfonos y el lector de
@@ -21,7 +23,7 @@ const TICKER: { Icono: React.FC<{ className?: string }>; texto: string }[] = [
     { Icono: BoltIcon, texto: 'Entrega Estándar en 24 Horas' },
     { Icono: PaletteIcon, texto: 'Diseño & Diagramación Incluidos' },
     { Icono: Truck, texto: 'Envíos a todo El Oro (Pasaje, Santa Rosa, Huaquillas)' },
-    { Icono: MapPin, texto: 'Taller en Machala: Av. Las Palmeras y Calle 4ta' },
+    { Icono: MapPin, texto: `Taller en ${NEGOCIO.direccion.ciudad}: ${NEGOCIO.direccion.calle}` },
 ];
 
 const FACTS = [
@@ -66,8 +68,8 @@ const AnimatedStat: React.FC<{ value: string }> = ({ value }) => {
 };
 
 /**
- * Con HashRouter, un `href="#sri"` cambia la RUTA a `/sri` (página vacía) en vez de
- * bajar a la sección. Se intercepta el clic y se hace scroll suave.
+ * Se intercepta el clic en los enlaces a secciones (`#sri`, `#cotizador`) para hacer
+ * scroll suave (antes, con HashRouter, el `#` cambiaba la ruta a una página vacía).
  */
 const irASeccion = (id: string) => (e: React.MouseEvent) => {
     e.preventDefault();
@@ -294,8 +296,8 @@ export const VisualLanding: React.FC = () => {
                 style={{ scaleX: progreso }}
             />
             <SEO
-                title="Imprenta Córdova · Impresión SRI Autorizada en Machala"
-                description="Establecimiento gráfico autorizado por el SRI N° 001-001 en Machala. Facturas, notas de venta, talonarios autocopiativos, sellos y tarjetas. Entrega en 24h."
+                title={`Imprenta Córdova · Impresión SRI Autorizada en ${NEGOCIO.direccion.ciudad}`}
+                description={`Establecimiento gráfico autorizado por el SRI N° 001-001 en ${NEGOCIO.direccion.ciudad}, ${NEGOCIO.direccion.provincia}. Facturas, notas de venta, talonarios autocopiativos, sellos y tarjetas. Entrega en 24h.`}
             />
 
             {/* ── Marquee Ticker Superior ─────────────────────────────── */}
@@ -344,7 +346,7 @@ export const VisualLanding: React.FC = () => {
                         <motion.div variants={itemUp} className="inline-flex items-center gap-2.5 px-4 py-1.5 bg-white border border-hairline-strong/80 rounded-full shadow-sm text-xs font-bold text-ink mb-6">
                             <span className="font-mono text-royal font-extrabold whitespace-nowrap">SRI 001-001</span>
                             <span className="w-1 h-3 bg-hairline-strong rounded-full" />
-                            <span>Establecimiento Gráfico Autorizado en Machala</span>
+                            <span>Establecimiento Gráfico Autorizado en {NEGOCIO.direccion.ciudad}</span>
                             <span className="relative flex h-2 w-2">
                                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success-dot opacity-75" />
                                 <span className="relative inline-flex rounded-full h-2 w-2 bg-success-dot" />
@@ -837,7 +839,7 @@ export const VisualLanding: React.FC = () => {
                                             <ArrowRight className="w-3.5 h-3.5 text-gold" />
                                         </a>
                                         <span className="inline-flex items-center gap-1.5 text-xs text-faint">
-                                            <MapPin className="w-3.5 h-3.5" aria-hidden /> Av. Las Palmeras y Calle 4ta
+                                            <MapPin className="w-3.5 h-3.5" aria-hidden /> {NEGOCIO.direccion.calle}
                                         </span>
                                     </div>
                                 </div>
@@ -968,7 +970,7 @@ export const VisualLanding: React.FC = () => {
                         Tu talonario o papelería puede estar listo mañana mismo.
                     </h2>
                     <p className="mt-4 text-base text-onink max-w-xl mx-auto">
-                        Visítanos en Av. Las Palmeras y Calle 4ta (Machala) o envíanos tu RUC por WhatsApp para comenzar de inmediato con tu prueba digital.
+                        Visítanos en {NEGOCIO.direccion.calle} ({NEGOCIO.direccion.ciudad}) o envíanos tu RUC por WhatsApp para comenzar de inmediato con tu prueba digital.
                     </p>
 
                     <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -984,14 +986,36 @@ export const VisualLanding: React.FC = () => {
                             <span>Escribir por WhatsApp</span>
                         </motion.a>
                         <a
-                            href="tel:+593993083943"
+                            href={`tel:${NEGOCIO.telefonoE164}`}
                             className="w-full sm:w-auto px-8 py-4 bg-white/10 hover:bg-white/20 border border-white/30 text-white font-bold text-sm rounded-2xl transition-all flex items-center justify-center gap-2"
                         >
                             <Phone className="w-4 h-4" />
-                            <span>Llamar al Taller: +593 99 308 3943</span>
+                            <span>Llamar al Taller: {NEGOCIO.telefono}</span>
                         </a>
                     </div>
                 </Reveal>
+            </section>
+
+            {/* ── Mapa: dónde estamos ─────────────────────────────────── */}
+            <section aria-label="Ubicación del taller" className="bg-soft border-t border-hairline">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                    <div>
+                        <h2 className="font-heading text-2xl font-extrabold text-ink tracking-tight">Visítanos en el taller</h2>
+                        <p className="mt-2 text-sm text-body">{direccionCorta()}</p>
+                        <p className="mt-1 text-sm text-faint">{horarioTexto()}</p>
+                        <a href={enlaceMapa()} target="_blank" rel="noreferrer"
+                            className="mt-4 inline-flex items-center gap-2 px-5 py-3 bg-royal text-white rounded-2xl font-bold text-sm">
+                            <MapPin className="w-4 h-4" aria-hidden /> Cómo llegar
+                        </a>
+                    </div>
+                    <iframe
+                        title="Mapa de Imprenta Córdova"
+                        src={mapaIncrustado()}
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        className="md:col-span-2 w-full h-64 md:h-72 rounded-2xl border border-hairline bg-white"
+                    />
+                </div>
             </section>
 
             {/* ── Footer Institucional ────────────────────────────────── */}
@@ -1005,7 +1029,7 @@ export const VisualLanding: React.FC = () => {
                             </span>
                         </div>
                         <p className="text-xs text-muted mt-3 leading-relaxed">
-                            Establecimiento gráfico autorizado por el Servicio de Rentas Internas N° 001-001. Machala, El Oro — Ecuador.
+                            Establecimiento gráfico autorizado por el Servicio de Rentas Internas N° 001-001. {NEGOCIO.direccion.ciudad}, {NEGOCIO.direccion.provincia} — Ecuador.
                         </p>
                     </div>
 
@@ -1040,12 +1064,13 @@ export const VisualLanding: React.FC = () => {
                             Ubicación & Contacto
                         </h4>
                         <div className="flex flex-col gap-2 text-xs text-body [&>a]:min-h-[44px] [&>a]:flex [&>a]:items-center md:[&>a]:min-h-0">
-                            <span>Av. Las Palmeras y Calle 4ta</span>
-                            <span>Machala, El Oro</span>
-                            <a href="tel:+593993083943" className="font-bold text-ink hover:text-royal">
-                                +593 99 308 3943
+                            <span>{NEGOCIO.direccion.calle}</span>
+                            <span>{NEGOCIO.direccion.ciudad}, {NEGOCIO.direccion.provincia}</span>
+                            <a href={`tel:${NEGOCIO.telefonoE164}`} className="font-bold text-ink hover:text-royal">
+                                {NEGOCIO.telefono}
                             </a>
-                            <span className="text-faint mt-1">Lun–Vie 8:00–18:00 · Sáb 8:00–14:00</span>
+                            <span className="text-faint mt-1">{horarioTexto()}</span>
+                            <a href={enlaceMapa()} target="_blank" rel="noreferrer" className="font-bold text-royal hover:underline">Cómo llegar (Google Maps) →</a>
                         </div>
                     </div>
                 </div>
@@ -1056,27 +1081,8 @@ export const VisualLanding: React.FC = () => {
                 </div>
             </footer>
 
-            {/* ── Barra Móvil Fija de Conversión ("PEPA para el móvil") ─── */}
-            <div className="md:hidden h-20" />
-            <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 p-3 bg-white/95 backdrop-blur-xl border-t border-hairline/90 shadow-2xl flex items-center gap-2">
-                <a
-                    href={WA('Hola Imprenta Córdova, quiero cotizar la impresión de mis documentos. Mi RUC es:')}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 flex items-center justify-center gap-2 py-3.5 px-4 bg-royal text-white rounded-2xl font-bold text-xs uppercase tracking-wider shadow-lg shadow-royal/30 active:scale-95 transition-transform"
-                >
-                    <WhatsAppIcon className="w-4 h-4 text-onink-success" />
-                    <span>Enviar RUC / Cotizar</span>
-                </a>
-
-                <a
-                    href="tel:+593993083943"
-                    className="w-12 h-12 rounded-2xl bg-soft border border-hairline flex items-center justify-center text-ink active:scale-95 transition-transform flex-shrink-0"
-                    aria-label="Llamar al taller"
-                >
-                    <Phone className="w-5 h-5" />
-                </a>
-            </div>
+            {/* ── Barra móvil fija: «Pedir en línea» + WhatsApp + llamar ─── */}
+            <BarraMovilPedido />
         </div>
         </MotionConfig>
     );

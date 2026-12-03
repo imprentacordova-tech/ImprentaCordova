@@ -792,7 +792,7 @@ const NuevoPedidoPage: React.FC = () => {
             setStep(5);
             setTimeout(() => {
                 try {
-                    window.open(hasSriItem ? `/#/solicitud-impresion/${principal.id}?format=a5` : `/#/recibo-epson/${principal.id}`, '_blank');
+                    window.open(hasSriItem ? `/solicitud-impresion/${principal.id}?format=a5` : `/recibo-epson/${principal.id}`, '_blank');
                 } catch {
                     // Si el navegador bloquea la ventana emergente, el operador tiene los botones grandes en el paso 5
                 }
@@ -1867,7 +1867,7 @@ const NuevoPedidoPage: React.FC = () => {
                                                                     onClick={() => {
                                                                         const ruc = cliente?.ruc || cliente?.cedula || '';
                                                                         const nom = encodeURIComponent(cliente?.nombre || '');
-                                                                        window.open(`/#/solicitud-impresion/directo?ruc=${ruc}&name=${nom}`, '_blank');
+                                                                        window.open(`/solicitud-impresion/directo?ruc=${ruc}&name=${nom}`, '_blank');
                                                                     }}
                                                                     style={{
                                                                         padding: '6px 11px', borderRadius: 8, background: '#FFFFFF', color: '#1E3A8A',
@@ -2158,10 +2158,10 @@ const NuevoPedidoPage: React.FC = () => {
                                                     </div>
                                                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                                                         <button type="button" style={S.outlineBtn}
-                                                            onClick={() => window.open(c.esSRI ? `/#/solicitud-impresion/${c.id}?format=a5` : `/#/recibo-epson/${c.id}`, '_blank')}>
+                                                            onClick={() => window.open(c.esSRI ? `/solicitud-impresion/${c.id}?format=a5` : `/recibo-epson/${c.id}`, '_blank')}>
                                                             {c.esSRI ? '🏛️ Solicitud SRI' : '🧾 Recibo'}
                                                         </button>
-                                                        <button type="button" style={S.outlineBtn} onClick={() => window.open(`/#/orden-produccion/${c.id}`, '_blank')}>📋 Orden de taller</button>
+                                                        <button type="button" style={S.outlineBtn} onClick={() => window.open(`/orden-produccion/${c.id}`, '_blank')}>📋 Orden de taller</button>
                                                     </div>
                                                 </div>
                                             ))}
@@ -2181,7 +2181,7 @@ const NuevoPedidoPage: React.FC = () => {
                                                 <>
                                                     <button
                                                         type="button"
-                                                        onClick={() => window.open(`/#/solicitud-impresion/${createdTrabajoId}?format=a5`, '_blank')}
+                                                        onClick={() => window.open(`/solicitud-impresion/${createdTrabajoId}?format=a5`, '_blank')}
                                                         style={{
                                                             padding: '12px 16px',
                                                             borderRadius: 12,
@@ -2206,7 +2206,7 @@ const NuevoPedidoPage: React.FC = () => {
 
                                                     <button
                                                         type="button"
-                                                        onClick={() => window.open(`/#/solicitud-impresion/${createdTrabajoId}?mode=sri-pc`, '_blank')}
+                                                        onClick={() => window.open(`/solicitud-impresion/${createdTrabajoId}?mode=sri-pc`, '_blank')}
                                                         style={{
                                                             padding: '12px 16px',
                                                             borderRadius: 12,
@@ -2232,7 +2232,7 @@ const NuevoPedidoPage: React.FC = () => {
                                                 <>
                                                     <button
                                                         type="button"
-                                                        onClick={() => window.open(`/#/recibo-epson/${createdTrabajoId}`, '_blank')}
+                                                        onClick={() => window.open(`/recibo-epson/${createdTrabajoId}`, '_blank')}
                                                         style={{
                                                             padding: '12px 16px',
                                                             borderRadius: 12,
@@ -2257,7 +2257,7 @@ const NuevoPedidoPage: React.FC = () => {
 
                                                     <button
                                                         type="button"
-                                                        onClick={() => window.open(`/#/orden-produccion/${createdTrabajoId}`, '_blank')}
+                                                        onClick={() => window.open(`/orden-produccion/${createdTrabajoId}`, '_blank')}
                                                         style={{
                                                             padding: '12px 16px',
                                                             borderRadius: 12,

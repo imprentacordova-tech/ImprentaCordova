@@ -11,7 +11,6 @@
     <meta name="keywords" content="imprenta Pasaje, imprenta El Oro, imprenta autorizada SRI, facturas SRI Pasaje, notas de venta RIMPE, gigantografías Machala, sellos automáticos Trodat, talonarios autocopiativos, imprenta Córdova" />
     <meta name="author" content="Imprenta Córdova" />
     <meta name="robots" content="index, follow, max-image-preview:large" />
-    <link rel="canonical" href="https://www.imprentacordova.net/" />
 
     <!-- GEO / LOCAL SEO -->
     <meta name="geo.region" content="EC-O" />
@@ -58,12 +57,13 @@
     </style>
 
     <script>
-        // Normalizador de rutas: Si la URL viene sin '#' (ej: desde la extensión o enlaces directos),
-        // redirige al HashRouter preservando los parámetros de búsqueda antes de montar la app.
+        // Enlaces viejos con "#/" (QR de recibos ya impresos, correos, extensión v3.4 o anterior):
+        // "/#/tracking?q=123" se convierte en "/tracking?q=123" antes de montar la app,
+        // sin recargar. Así nada de lo que ya está circulando se rompe.
         (function() {
-            var path = window.location.pathname;
-            if (path && path !== '/' && !window.location.hash) {
-                window.location.replace('/#' + path + window.location.search);
+            var h = window.location.hash;
+            if (h && h.indexOf('#/') === 0) {
+                window.history.replaceState(null, '', h.slice(1));
             }
         })();
 

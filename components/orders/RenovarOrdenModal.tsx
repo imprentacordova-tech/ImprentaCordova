@@ -113,7 +113,7 @@ const RenovarOrdenModal: React.FC<RenovarOrdenModalProps> = ({ trabajo, cliente,
 
             onClose();
             window.open(
-                trabajo.esSRI ? `/#/solicitud-impresion/${nuevo.id}?format=a5` : `/#/recibo-epson/${nuevo.id}`,
+                trabajo.esSRI ? `/solicitud-impresion/${nuevo.id}?format=a5` : `/recibo-epson/${nuevo.id}`,
                 '_blank'
             );
         } catch (err) {

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { sriLookupService, SriRucData } from '../../services/sriLookupService';
 import { generateWhatsAppLink } from '../../utils';
 import { WhatsAppIcon, ShieldCheck, Search, AlertTriangle, Sparkles } from '../Icons';
+import { NEGOCIO } from '../../services/negocio';
 
 function reglasDeRegimen(regimenStr?: string) {
     const raw = (regimenStr || '').toUpperCase();
@@ -199,7 +200,7 @@ export const RucValidatorWidget: React.FC = () => {
                         <motion.a
                             whileHover={{ scale: 1.02 }}
                             whileTap={{ scale: 0.98 }}
-                            href={generateWhatsAppLink('593993083943', `Hola Imprenta Córdova, acabo de validar mi RUC ${result.ruc} (${result.razon_social}) bajo el régimen ${reglas.nombre}. Deseo encargar la impresión de mis documentos autorizados.`)}
+                            href={generateWhatsAppLink(NEGOCIO.whatsapp, `Hola Imprenta Córdova, acabo de validar mi RUC ${result.ruc} (${result.razon_social}) bajo el régimen ${reglas.nombre}. Deseo encargar la impresión de mis documentos autorizados.`)}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 bg-success-dot hover:bg-success text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-lg shadow-success-dot/30 transition-all"

@@ -1,0 +1,38 @@
+# Imprenta Córdova — https://www.imprentacordova.net
+# Se indexan solo las páginas públicas; el panel interno y las hojas para imprimir no.
+User-agent: *
+Allow: /$
+Allow: /vitrina
+Allow: /tracking
+Allow: /solicitar
+Disallow: /login
+Disallow: /recuperar-acceso
+Disallow: /dashboard
+Disallow: /nuevo
+Disallow: /nuevo-pedido
+Disallow: /diseno
+Disallow: /produccion
+Disallow: /kds
+Disallow: /retiros
+Disallow: /solicitudes
+Disallow: /clientes
+Disallow: /trabajos
+Disallow: /productos
+Disallow: /inventario
+Disallow: /proveedores
+Disallow: /finanzas
+Disallow: /usuarios
+Disallow: /cuentas
+Disallow: /facturacion
+Disallow: /registro
+Disallow: /calculadora
+Disallow: /configuracion
+Disallow: /nota-de-venta
+Disallow: /solicitud-impresion
+Disallow: /orden-produccion
+Disallow: /recibo-abono
+Disallow: /recibo-epson
+Disallow: /recibo-comercial
+Disallow: /extension-cordova.zip
+
+Sitemap: https://www.imprentacordova.net/sitemap.xml

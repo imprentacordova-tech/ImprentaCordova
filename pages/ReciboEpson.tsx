@@ -264,7 +264,7 @@ const ReciboEpson: React.FC = () => {
 
     const handleWhatsApp = () => {
         if (!trabajo || !cliente) return;
-        const trackingUrl = `${window.location.origin}/#/tracking?q=${trabajo.id}`;
+        const trackingUrl = `${window.location.origin}/tracking?q=${trabajo.id}`;
         const titular = isConsumidorFinal ? 'CONSUMIDOR FINAL' : cliente.nombre;
         const msg = `🧾 *COMPROBANTE DE TRABAJO COMERCIAL - IMPRENTA CÓRDOVA*\n\n` +
             `Estimado/a *${titular}*,\n` +
@@ -309,7 +309,7 @@ const ReciboEpson: React.FC = () => {
     }
 
     const fecha = new Date(trabajo.fechaEntrada);
-    const trackingUrl = `${window.location.origin}/#/tracking?q=${trabajo.id}`;
+    const trackingUrl = `${window.location.origin}/tracking?q=${trabajo.id}`;
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(trackingUrl)}`;
     const ordenStr = String(trabajo.orden).padStart(6, '0');
     const sumaEnLetras = numeroALetras(trabajo.total);

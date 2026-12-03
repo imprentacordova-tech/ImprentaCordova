@@ -1,7 +1,7 @@
 # TABLERO — Imprenta Córdova · Versión final
 
 **Meta:** sistema listo para operar el **lunes 7 de diciembre de 2026**.
-**Avance global: 89 %** (sitio público 72 % · panel interno 79 % · extensión 90 %). Auditoría del 30-nov hecha con 3 agentes.
+**Avance global: 92 %** (sitio público 86 % · panel interno 79 % · extensión 90 %). Auditoría del 30-nov hecha con 3 agentes.
 
 Regla: cada día se cierra con tests + build en verde, cambios subidos y este tablero actualizado.
 
@@ -16,7 +16,7 @@ Regla: cada día se cierra con tests + build en verde, cambios subidos y este ta
 | 3 | mié 2-dic | Extensión segura: sin `new Function`, mensajes validados, textos escapados, RUC de la imprenta configurable | Claude | ✅ hecho (v3.3.0) |
 | 4 | jue 3-dic | Extensión robusta: «Reintentar paso», aviso «sin sesión / actualizá», aviso «el SRI cambió» | Claude | ✅ hecho (v3.4.0) |
 | 5 | vie 4-dic | Panel pulido: avisos propios en vez de `alert()`, errores visibles, fotos de evidencia a Storage, menú ordenado | Claude | ✅ hecho (falta rediseño Diseño/KDS) |
-| 6 | sáb 5-dic | Sitio público: datos reales en un solo lugar, mapa, robots/sitemap, URLs indexables, botón fijo «Pedir en línea» en celular, 2 MB de imágenes sin uso fuera | Claude + **dueño (datos y fotos)** | pendiente |
+| 6 | sáb 5-dic | Sitio público: datos reales en un solo lugar, mapa, robots/sitemap, URLs indexables, botón fijo «Pedir en línea» en celular, 2 MB de imágenes sin uso fuera | Claude + **dueño (datos y fotos)** | ✅ hecho (faltan datos reales del dueño) |
 | 7 | dom 6-dic | **Corte:** SQLs, variables en Render, usuarios en verde, `VITE_LOGIN_LEGACY=false`, cerrar tabla `users`, recorrido real pedido → entrega → cobro | **Dueño** + Claude | pendiente |
 
 Inventario completo de pantallas y botones (46 pantallas, 207 botones, con % de avance, utilidad y perfección): [docs/INVENTARIO.md](docs/INVENTARIO.md).
@@ -59,3 +59,4 @@ Inventario completo de pantallas y botones (46 pantallas, 207 botones, con % de 
 - **3-dic** — Día 3 cerrado: extensión v3.3.0 **segura**. Se quitó el código que ejecutaba instrucciones tomadas de la página (`new Function`, no lo usaba nadie); la extensión solo acepta pedidos de imprentacordova.net y con datos válidos (RUC de 10/13 dígitos, hojas 1–5000, tipo de documento); solo el portal del SRI puede pedirle clics; los textos del SRI se escapan antes de mostrarse; RUC y código 8634 en un solo lugar (`seguridad.js`). 12 tests nuevos.
 - **3-dic** — Día 4: extensión v3.4.0 **robusta**. Si una pantalla del SRI no tiene lo que se espera (cambió, tardó, o el cliente no tiene esa opción), aparece un aviso con «Reintentar paso» / «Detener» en vez de quedarse callada, en los 6 pasos. Botón «↻ Reintentar paso» en el panel flotante. Al empezar avisa si no hay sesión del panel. Si el servidor rechaza la orden, dice por qué (sin sesión, sin permiso, extensión vieja, servidor dormido). Nueva Orden avisa si la extensión instalada es más vieja que la publicada. 9 tests nuevos.
 - **3-dic** — Día 5: panel **pulido**. Los 19 `alert()` y 9 `confirm()` del navegador se reemplazaron por avisos y una ventana de confirmación propios (rojo para borrar). 12 errores que se tragaban en silencio ahora se muestran con el motivo. Las fotos de evidencia de Producción van a Storage achicadas (~300 KB) en vez de guardarse como texto en la orden; si Storage falla, plan B dentro de la orden. Las fotos de retiro también se achican. Menú ordenado según el camino de una orden (Mostrador → Taller → Dinero → Contactos). 14 tests nuevos. Pendiente: rediseño de Diseño y KDS.
+- **3-dic** — Día 6: sitio público. Datos del negocio en **un solo lugar** (`services/negocio.ts`): había 4 direcciones y 3 horarios distintos; ahora portada, catálogo, rastreo, barra superior, SEO de Google y mensajes de WhatsApp leen de ahí. Se tomó Av. Rocafuerte, Pasaje (Nota de Venta) **por confirmar**. Mapa con «Cómo llegar». Direcciones limpias (`/tracking` en vez de `/#/tracking`) para que Google las indexe; los enlaces viejos (QR impresos, extensión) se traducen solos. Cada página con su URL canónica. `robots.txt` + `sitemap.xml`. Barra fija en celular «Pedir en línea» + WhatsApp + llamar en portada, catálogo y rastreo. Se quitaron 2 MB de maquetas sin uso. 16 tests nuevos.

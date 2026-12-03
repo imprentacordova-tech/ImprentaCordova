@@ -1172,7 +1172,7 @@ const DashboardPage: React.FC = () => {
                                                             whileTap={{ scale: 0.9 }}
                                                             type="button"
                                                             title="Ver Nota"
-                                                            onClick={() => window.open(`/#/nota-de-venta/${t.id}`, '_blank')}
+                                                            onClick={() => window.open(`/nota-de-venta/${t.id}`, '_blank')}
                                                             style={{
                                                                 padding: '7px 9px',
                                                                 borderRadius: 8,
@@ -1376,7 +1376,7 @@ const DashboardPage: React.FC = () => {
                                                             whileTap={{ scale: 0.88 }}
                                                             type="button"
                                                             title="Ver Nota de Venta"
-                                                            onClick={() => window.open(`/#/nota-de-venta/${t.id}`, '_blank')}
+                                                            onClick={() => window.open(`/nota-de-venta/${t.id}`, '_blank')}
                                                             style={{
                                                                 width: 32,
                                                                 height: 32,

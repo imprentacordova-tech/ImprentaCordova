@@ -1,15 +1,17 @@
 
 import React from 'react';
 import { Helmet } from 'react-helmet-async';
+import { useLocation } from 'react-router-dom';
+import { NEGOCIO, SITIO_URL } from '../services/negocio';
 
 // ── Constantes del negocio ────────────────────────────────────────────────────
-const SITE_URL   = 'https://www.imprentacordova.net';
+const SITE_URL   = SITIO_URL;
 const BRAND_NAME = 'Imprenta Córdova';
 const LOGO_URL   = `${SITE_URL}/LOGO.png`;
 const OG_IMAGE   = `${SITE_URL}/og-image.png`;   // 1200×630 recomendado
-const PHONE      = '+593993083943';
-const LATITUDE   = '-3.3261';
-const LONGITUDE  = '-79.9567';
+const PHONE      = NEGOCIO.telefonoE164;
+const LATITUDE   = String(NEGOCIO.geo.lat);
+const LONGITUDE  = String(NEGOCIO.geo.lng);
 
 const DEFAULT_TITLE =
     'Imprenta Córdova | Impresión HD, SRI y Diseño en Pasaje, El Oro';
@@ -45,42 +47,31 @@ const LOCAL_BUSINESS_SCHEMA = {
     logo: LOGO_URL,
     image: OG_IMAGE,
     telephone: PHONE,
-    email: 'contacto@imprentacordova.net',
+    email: NEGOCIO.correo,
     priceRange: '$$',
     currenciesAccepted: 'USD',
     paymentAccepted: 'Cash, Credit Card, Bank Transfer',
     description: DEFAULT_DESCRIPTION,
     address: {
         '@type': 'PostalAddress',
-        streetAddress: 'Calle Colón e/ Sucre, Diagonal al Parque Central',
-        addressLocality: 'Pasaje',
-        addressRegion: 'El Oro',
-        postalCode: '070102',
-        addressCountry: 'EC',
+        streetAddress: NEGOCIO.direccion.calle,
+        addressLocality: NEGOCIO.direccion.ciudad,
+        addressRegion: NEGOCIO.direccion.provincia,
+        postalCode: NEGOCIO.direccion.codigoPostal,
+        addressCountry: NEGOCIO.direccion.pais,
     },
     geo: {
         '@type': 'GeoCoordinates',
         latitude: LATITUDE,
         longitude: LONGITUDE,
     },
-    openingHoursSpecification: [
-        {
-            '@type': 'OpeningHoursSpecification',
-            dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
-            opens: '08:00',
-            closes: '19:00',
-        },
-        {
-            '@type': 'OpeningHoursSpecification',
-            dayOfWeek: 'Saturday',
-            opens: '08:00',
-            closes: '14:00',
-        },
-    ],
-    sameAs: [
-        'https://www.facebook.com/imprentacordova',
-        'https://www.instagram.com/imprentacordova',
-    ],
+    openingHoursSpecification: NEGOCIO.horario.map(h => ({
+        '@type': 'OpeningHoursSpecification',
+        dayOfWeek: [...h.dias],
+        opens: h.abre,
+        closes: h.cierra,
+    })),
+    sameAs: [NEGOCIO.redes.facebook, NEGOCIO.redes.instagram],
     hasOfferCatalog: {
         '@type': 'OfferCatalog',
         name: 'Servicios de Imprenta Córdova',
@@ -151,11 +142,15 @@ export const SEO: React.FC<SEOProps> = ({
     description        = DEFAULT_DESCRIPTION,
     keywords           = DEFAULT_KEYWORDS,
     image              = OG_IMAGE,
-    url                = SITE_URL,
+    url,
     ogType             = 'website',
     includeLocalBusiness = true,
     robots             = true,
 }) => {
+    // Cada página declara SU dirección como canónica (antes todas decían ser la portada).
+    const { pathname } = useLocation();
+    if (!url) url = `${SITE_URL}${pathname === '/' ? '/' : pathname}`;
+
     // Garantiza que el título siempre contenga la marca
     const fullTitle = title.includes(BRAND_NAME) ? title : `${title} | ${BRAND_NAME}`;
 
@@ -174,7 +169,7 @@ export const SEO: React.FC<SEOProps> = ({
 
             {/* ── Geo / Local SEO ── */}
             <meta name="geo.region"          content="EC-O" />
-            <meta name="geo.placename"       content="Pasaje, El Oro, Ecuador" />
+            <meta name="geo.placename"       content={`${NEGOCIO.direccion.ciudad}, ${NEGOCIO.direccion.provincia}, Ecuador`} />
             <meta name="geo.position"        content={`${LATITUDE};${LONGITUDE}`} />
             <meta name="ICBM"                content={`${LATITUDE}, ${LONGITUDE}`} />
 

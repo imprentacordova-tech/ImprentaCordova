@@ -82,10 +82,10 @@ const TrabajoDetallePage: React.FC = () => {
                         {trabajo.esSRI
                             ? <button style={S.primaryBtn} onClick={() => navigate(`/solicitud-impresion/${trabajo.id}`)}>Solicitud SRI</button>
                             : <button style={S.primaryBtn} onClick={() => navigate(`/orden-produccion/${trabajo.id}`)}>Orden de taller</button>}
-                        <button style={S.outlineBtn} onClick={() => window.open(`/#/recibo-abono/${trabajo.id}`, '_blank')}>Ticket 80mm</button>
-                        <button style={S.outlineBtn} onClick={() => window.open(`/#/recibo-epson/${trabajo.id}`, '_blank')}>🧾 Recibo Comercial (1/4 Oficio)</button>
+                        <button style={S.outlineBtn} onClick={() => window.open(`/recibo-abono/${trabajo.id}`, '_blank')}>Ticket 80mm</button>
+                        <button style={S.outlineBtn} onClick={() => window.open(`/recibo-epson/${trabajo.id}`, '_blank')}>🧾 Recibo Comercial (1/4 Oficio)</button>
                         <button style={{ ...S.primaryBtn, background: '#1B6E3E' }} onClick={() => navigate('/facturacion')}>Factura SRI</button>
-                        <button style={{ ...S.primaryBtn, background: '#0f2b48' }} onClick={() => window.open(`/#/nota-de-venta/${trabajo.id}`, '_blank')}>📑 Nota de Venta (Medio Oficio)</button>
+                        <button style={{ ...S.primaryBtn, background: '#0f2b48' }} onClick={() => window.open(`/nota-de-venta/${trabajo.id}`, '_blank')}>📑 Nota de Venta (Medio Oficio)</button>
                     </div>
                 </div>
 

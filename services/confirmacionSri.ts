@@ -1,6 +1,6 @@
 /**
  * Confirmación de una orden creada por la extensión al terminar la solicitud en el SRI.
- * La extensión abre `/#/trabajos/<id>?confirmar=sri` y el operador solo revisa tres
+ * La extensión abre `/trabajos/<id>?confirmar=sri` y el operador solo revisa tres
  * datos: abono, celular del cliente y actividad económica.
  */
 import type { Cliente, Trabajo } from '../types';

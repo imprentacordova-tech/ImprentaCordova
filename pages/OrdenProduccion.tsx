@@ -59,7 +59,7 @@ const OrdenProduccionPage: React.FC = () => {
     );
 
     // QR para seguimiento web
-    const trackingUrl = `${window.location.origin}/#/tracking?q=${trabajo.id}`;
+    const trackingUrl = `${window.location.origin}/tracking?q=${trabajo.id}`;
     const qrSource = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(trackingUrl)}`;
 
     // Fecha de retiro: manda `fechaEntrega`, que se calculó al tomar el pedido con el

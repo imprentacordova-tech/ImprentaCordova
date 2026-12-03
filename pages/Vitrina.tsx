@@ -6,7 +6,10 @@ import {
     WhatsAppIcon, Sparkles, ArrowRight, Clock, Search,
 } from '../components/Icons';
 
-const WA = (msg: string) => `https://wa.me/593993083943?text=${encodeURIComponent(msg)}`;
+import { BarraMovilPedido } from '../components/public/BarraMovilPedido';
+import { NEGOCIO, enlaceWhatsApp, horarioTexto } from '../services/negocio';
+
+const WA = (msg: string) => enlaceWhatsApp(msg);
 const IMG = (n: string) => `/images/landing/${n}`;
 
 type Item = {
@@ -130,8 +133,8 @@ export const Vitrina: React.FC = () => {
     return (
         <div className="bg-slate-50/60 min-h-screen text-slate-900 font-sans selection:bg-amber-400 selection:text-slate-950 flex flex-col justify-between">
             <SEO
-                title="Catálogo & Precios · Imprenta Córdova Machala"
-                description="Catálogo de impresión gráfica: facturas autorizadas SRI, notas de venta, talonarios autocopiativos, sellos, tarjetas y gigantografía en Machala."
+                title={`Catálogo & Precios · Imprenta Córdova ${NEGOCIO.direccion.ciudad}`}
+                description="Catálogo de impresión gráfica: facturas autorizadas SRI, notas de venta, talonarios autocopiativos, sellos, tarjetas y gigantografía en El Oro."
             />
             <PublicNavbar />
 
@@ -398,7 +401,7 @@ export const Vitrina: React.FC = () => {
                             Pide muestras físicas en nuestro taller
                         </h3>
                         <p className="text-xs sm:text-sm text-blue-100 mt-1">
-                            Av. Las Palmeras y Calle 4ta · Machala · Lun–Vie 8:00–18:00 · Sáb 8:00–14:00
+                            {NEGOCIO.direccion.calle} · {NEGOCIO.direccion.ciudad} · {horarioTexto()}
                         </p>
                     </div>
 
@@ -413,7 +416,7 @@ export const Vitrina: React.FC = () => {
                             <span>Coordinar Muestras</span>
                         </a>
                         <a
-                            href="#/tracking"
+                            href="/tracking"
                             className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all"
                         >
                             <span>Rastrear Pedido</span>
@@ -427,15 +430,16 @@ export const Vitrina: React.FC = () => {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
                     <div className="flex items-center gap-3">
                         <img src="/LOGO.png" alt="Imprenta Córdova" width={225} height={225} loading="lazy" className="h-7 w-auto" />
-                        <span>© 2026 Imprenta Córdova · SRI Autorizado 001-001 · Machala</span>
+                        <span>© 2026 Imprenta Córdova · SRI Autorizado 001-001 · {NEGOCIO.direccion.ciudad}</span>
                     </div>
                     <div className="flex gap-4 font-semibold">
                         <a href="/" className="hover:text-brand-blue">Inicio</a>
-                        <a href="#/tracking" className="hover:text-brand-blue">Rastrear Pedido</a>
-                        <a href="tel:+593993083943" className="hover:text-brand-blue">+593 99 308 3943</a>
+                        <a href="/tracking" className="hover:text-brand-blue">Rastrear Pedido</a>
+                        <a href={`tel:${NEGOCIO.telefonoE164}`} className="hover:text-brand-blue">{NEGOCIO.telefono}</a>
                     </div>
                 </div>
             </footer>
+            <BarraMovilPedido />
         </div>
     );
 };

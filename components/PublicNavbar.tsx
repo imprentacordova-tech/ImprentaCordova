@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useLocation, NavLink } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { WhatsAppIcon, Menu, X, ArrowRight } from './Icons';
+import { NEGOCIO, abiertoAhora, enlaceWhatsApp } from '../services/negocio';
 
 const LINKS = [
     { name: 'Inicio', to: '/' },
@@ -10,17 +11,7 @@ const LINKS = [
     { name: 'Rastrear Pedido', to: '/tracking' },
 ];
 
-function isBusinessHoursNow(): boolean {
-    const now = new Date();
-    const utcOffset = now.getTimezoneOffset();
-    const ecOffset = -5 * 60;
-    const ecNow = new Date(now.getTime() + (ecOffset - (-utcOffset)) * 60000);
-    const day = ecNow.getDay();
-    const hour = ecNow.getHours();
-    if (day === 0) return false;
-    if (day === 6) return hour >= 8 && hour < 14;
-    return hour >= 8 && hour < 18;
-}
+const isBusinessHoursNow = () => abiertoAhora();
 
 const PublicNavbar: React.FC = () => {
     const [open, setOpen] = useState(false);
@@ -68,7 +59,7 @@ const PublicNavbar: React.FC = () => {
                             Imprenta <span className="text-brand-blue">Córdova</span>
                         </span>
                         <span className="text-[10px] font-mono tracking-widest uppercase font-semibold text-gold-deep mt-1 whitespace-nowrap">
-                            SRI Autorizado · Machala
+                            SRI Autorizado · {NEGOCIO.direccion.ciudad}
                         </span>
                     </div>
                 </Link>
@@ -122,7 +113,7 @@ const PublicNavbar: React.FC = () => {
                     <motion.a
                         whileHover={{ scale: 1.03 }}
                         whileTap={{ scale: 0.97 }}
-                        href="https://wa.me/593993083943?text=Hola%20Imprenta%20C%C3%B3rdova%2C%20quisiera%20cotizar%20un%20trabajo%20de%20impresi%C3%B3n."
+                        href={enlaceWhatsApp('Hola Imprenta Córdova, quisiera cotizar un trabajo de impresión.')}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-2 px-5 py-2.5 whitespace-nowrap bg-gradient-to-r from-brand-blue to-royal-dark hover:from-royal hover:to-ink text-white text-xs font-bold uppercase tracking-wider rounded-full shadow-md shadow-brand-blue/20 transition-all"
@@ -162,7 +153,7 @@ const PublicNavbar: React.FC = () => {
                                 abierto ? 'bg-success-dot/15 text-success' : 'bg-soft text-body'
                             }`}>
                                 <span className={`w-2 h-2 rounded-full ${abierto ? 'bg-success-dot' : 'bg-ghost'}`} />
-                                {abierto ? 'Abierto en Machala' : 'Cerrado temporalmente'}
+                                {abierto ? `Abierto en ${NEGOCIO.direccion.ciudad}` : 'Cerrado ahora'}
                             </span>
                         </div>
 
@@ -186,7 +177,7 @@ const PublicNavbar: React.FC = () => {
 
                         <div className="pt-3">
                             <a
-                                href="https://wa.me/593993083943?text=Hola%20Imprenta%20C%C3%B3rdova%2C%20quisiera%20cotizar%20un%20trabajo%20de%20impresi%C3%B3n."
+                                href={enlaceWhatsApp('Hola Imprenta Córdova, quisiera cotizar un trabajo de impresión.')}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="w-full flex items-center justify-center gap-2.5 py-3.5 px-4 bg-success-dot hover:bg-success text-white font-bold text-sm rounded-2xl shadow-lg shadow-success-dot/25 transition-all"

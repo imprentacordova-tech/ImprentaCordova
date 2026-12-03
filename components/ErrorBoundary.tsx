@@ -216,7 +216,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
     };
 
     handleHome = () => {
-        window.location.href = '/#/dashboard';
+        window.location.href = '/dashboard';
     };
 
     handleCopy = () => {

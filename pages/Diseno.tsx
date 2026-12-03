@@ -96,7 +96,7 @@ ${ocrResult.textosDetectados?.length ? `\nTEXTOS SECUNDARIOS:\n${ocrResult.texto
         if (!selectedJob) return;
         const cli = getCliente(selectedJob.clienteId);
         const phone = cli?.telefono?.[0] || '';
-        const trackingUrl = `${window.location.origin}/#/tracking?q=${selectedJob.id}`;
+        const trackingUrl = `${window.location.origin}/tracking?q=${selectedJob.id}`;
         const msg = `🎨 *BOCETO DE DISEÑO LISTO - IMPRENTA CÓRDOVA*\n\n` +
             `Estimado/a *${cli?.nombre || 'Cliente'}*,\n` +
             `Le saludamos de Imprenta Córdova. El diseño para su orden *#${selectedJob.orden}* (${selectedJob.subtipo || selectedJob.tipo}) está listo para su revisión.\n\n` +

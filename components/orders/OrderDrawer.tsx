@@ -8,6 +8,7 @@ import { formatCurrency, generateWhatsAppLink } from '../../utils';
 import { C, S, MONO, DISPLAY, estadoCfg, PANEL_KEYFRAMES } from '../panelTheme';
 import RenovarOrdenModal from './RenovarOrdenModal';
 import ModalDespachoEntrega from './ModalDespachoEntrega';
+import { horarioTexto } from '../../services/negocio';
 
 /**
  * Cajón lateral de detalle de orden — `Panel-Interno.dc.html` del handoff de diseño.
@@ -224,7 +225,7 @@ const OrderDrawer: React.FC<OrderDrawerProps> = ({ trabajo, cliente, usuario, ro
 
     const enviarAvisoVitrina = () => {
         if (!telefono) return;
-        const msg = `Hola ${nombreCliente}, le saludamos de Imprenta Córdova. ¡Su trabajo ${orden} (${trabajo.tipo}) ya está LISTO para retirar en nuestro local! ${trabajo.saldo > 0 ? `Saldo a cancelar al retirar: ${formatCurrency(trabajo.saldo)}.` : 'Su pedido se encuentra totalmente pagado.'} Horario de atención: Lunes a Viernes 08:30 a 18:30. ¡Le esperamos!`;
+        const msg = `Hola ${nombreCliente}, le saludamos de Imprenta Córdova. ¡Su trabajo ${orden} (${trabajo.tipo}) ya está LISTO para retirar en nuestro local! ${trabajo.saldo > 0 ? `Saldo a cancelar al retirar: ${formatCurrency(trabajo.saldo)}.` : 'Su pedido se encuentra totalmente pagado.'} Horario de atención: ${horarioTexto()}. ¡Le esperamos!`;
         window.open(generateWhatsAppLink(telefono, msg), '_blank');
     };
 
@@ -610,14 +611,14 @@ const OrderDrawer: React.FC<OrderDrawerProps> = ({ trabajo, cliente, usuario, ro
                         </div>
                     )}
                     <button 
-                        onClick={() => window.open(trabajo.esSRI ? `/#/solicitud-impresion/${trabajo.id}` : `/#/recibo-epson/${trabajo.id}`, '_blank')} 
+                        onClick={() => window.open(trabajo.esSRI ? `/solicitud-impresion/${trabajo.id}` : `/recibo-epson/${trabajo.id}`, '_blank')} 
                         title={trabajo.esSRI ? 'Imprimir Solicitud SRI (Medio Oficio)' : 'Imprimir Recibo Comercial (1/4 Oficio)'}
                         style={{ padding: '13px 16px', background: C.softGray, color: C.royal, border: 'none', borderRadius: 11, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
                     >
                         {trabajo.esSRI ? '📄 Solicitud SRI' : '🧾 Recibo (1/4 Oficio)'}
                     </button>
                     <button 
-                        onClick={() => window.open(`/#/nota-de-venta/${trabajo.id}`, '_blank')} 
+                        onClick={() => window.open(`/nota-de-venta/${trabajo.id}`, '_blank')} 
                         title="Emitir Nota de Venta RIMPE (Medio Oficio 160×220 mm)"
                         style={{ padding: '13px 16px', background: '#0f2b48', color: '#fff', border: 'none', borderRadius: 11, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
                     >

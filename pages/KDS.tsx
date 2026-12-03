@@ -17,6 +17,7 @@ import { C, S, MONO, DISPLAY, estadoCfg, dot, estadoPill, PANEL_KEYFRAMES } from
  */
 import { compararParaTaller, esUrgente, hace, tiempoEnEtapa, calcularSla, CHECKLIST_POR_FASE } from '../services/tallerBoard';
 import { avisar, textoDeError } from '../services/avisos';
+import { horarioTexto } from '../services/negocio';
 
 const COLS = KANBAN_COLUMNS.filter(s => s !== TrabajoEstado.ENTREGADO);
 const FLOW: TrabajoEstado[] = [TrabajoEstado.PENDIENTE, TrabajoEstado.EN_DISENO, TrabajoEstado.PROCESO, TrabajoEstado.VITRINA, TrabajoEstado.ENTREGADO];
@@ -482,7 +483,7 @@ const KDSPage: React.FC = () => {
                                 onClick={() => {
                                     const tel = whatsappPrompt.cliente?.telefono?.[0] || '';
                                     const nom = whatsappPrompt.cliente?.nombre || whatsappPrompt.trabajo.titular;
-                                    const msg = `Hola ${nom}, Imprenta Córdova le informa que su pedido #${whatsappPrompt.trabajo.orden} (${whatsappPrompt.trabajo.subtipo || whatsappPrompt.trabajo.tipo}) está listo para retirar en nuestro local. ${whatsappPrompt.trabajo.saldo > 0 ? `Saldo pendiente al retirar: ${formatCurrency(whatsappPrompt.trabajo.saldo)}.` : 'Su pedido se encuentra cancelado.'} Horario: Lunes a Viernes 08:30 a 18:30.`;
+                                    const msg = `Hola ${nom}, Imprenta Córdova le informa que su pedido #${whatsappPrompt.trabajo.orden} (${whatsappPrompt.trabajo.subtipo || whatsappPrompt.trabajo.tipo}) está listo para retirar en nuestro local. ${whatsappPrompt.trabajo.saldo > 0 ? `Saldo pendiente al retirar: ${formatCurrency(whatsappPrompt.trabajo.saldo)}.` : 'Su pedido se encuentra cancelado.'} Horario: ${horarioTexto()}.`;
                                     window.open(generateWhatsAppLink(tel, msg), '_blank');
                                     setWhatsappPrompt(null);
                                 }}

@@ -113,10 +113,10 @@ const SolicitudesWeb: React.FC = () => {
                     <div>
                         <p style={S.eyebrow}>Pedidos en línea</p>
                         <h1 style={S.h1}>Solicitudes web</h1>
-                        <p style={S.lead}>Lo que piden los clientes desde imprentacordova.net/#/solicitar. Un clic y queda lista la orden.</p>
+                        <p style={S.lead}>Lo que piden los clientes desde imprentacordova.net/solicitar. Un clic y queda lista la orden.</p>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                        <button type="button" style={S.outlineBtn} onClick={() => { navigator.clipboard?.writeText('https://www.imprentacordova.net/#/solicitar'); }}>
+                        <button type="button" style={S.outlineBtn} onClick={() => { navigator.clipboard?.writeText('https://www.imprentacordova.net/solicitar'); }}>
                             Copiar link del formulario
                         </button>
                         <button type="button" style={S.softBtn} onClick={() => { setCargando(true); cargar(); }}>Actualizar</button>

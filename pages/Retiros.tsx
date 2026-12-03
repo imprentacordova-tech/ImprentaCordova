@@ -44,7 +44,7 @@ const RetirosPage: React.FC = () => {
         setFoundNonVitrina(null);
 
         let pin = (pinOverride ?? expressPin).trim().toLowerCase();
-        // El QR del recibo trae el link de rastreo (…/#/tracking?q=<id u orden>).
+        // El QR del recibo trae el link de rastreo (…/tracking?q=<id u orden>).
         const desdeQr = pin.match(/[?&](?:q|orden)=([^&#\s]+)/);
         if (desdeQr) pin = decodeURIComponent(desdeQr[1]);
         pin = pin.replace(/^#|^ord-/, '');

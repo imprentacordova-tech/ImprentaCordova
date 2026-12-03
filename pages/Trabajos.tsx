@@ -114,7 +114,7 @@ const TrabajosPage: React.FC = () => {
     const handleBatchPrint = () => {
         const ids = Array.from(selectedIds);
         ids.forEach(id => {
-            window.open(`/#/orden-produccion/${id}`, '_blank');
+            window.open(`/orden-produccion/${id}`, '_blank');
         });
     };
 

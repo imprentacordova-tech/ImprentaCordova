@@ -799,7 +799,7 @@ export const ModalDespachoEntrega: React.FC<ModalDespachoEntregaProps> = ({
                                     {/* Botón Recibo Epson */}
                                     <button
                                         type="button"
-                                        onClick={() => window.open(`/#/recibo-epson/${trabajo.id}`, '_blank')}
+                                        onClick={() => window.open(`/recibo-epson/${trabajo.id}`, '_blank')}
                                         style={{
                                             padding: '12px 14px',
                                             borderRadius: 12,
@@ -822,7 +822,7 @@ export const ModalDespachoEntrega: React.FC<ModalDespachoEntregaProps> = ({
                                     {/* Botón Nota de Venta RIMPE */}
                                     <button
                                         type="button"
-                                        onClick={() => window.open(`/#/nota-de-venta/${trabajo.id}`, '_blank')}
+                                        onClick={() => window.open(`/nota-de-venta/${trabajo.id}`, '_blank')}
                                         style={{
                                             padding: '12px 14px',
                                             borderRadius: 12,
@@ -845,7 +845,7 @@ export const ModalDespachoEntrega: React.FC<ModalDespachoEntregaProps> = ({
                                     {/* Botón Solicitud SRI / Orden */}
                                     <button
                                         type="button"
-                                        onClick={() => window.open(trabajo.esSRI ? `/#/solicitud-impresion/${trabajo.id}` : `/#/orden-produccion/${trabajo.id}`, '_blank')}
+                                        onClick={() => window.open(trabajo.esSRI ? `/solicitud-impresion/${trabajo.id}` : `/orden-produccion/${trabajo.id}`, '_blank')}
                                         style={{
                                             padding: '12px 14px',
                                             borderRadius: 12,

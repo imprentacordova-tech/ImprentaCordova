@@ -7,7 +7,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, '.', '');
     return {
-      base: './', // Asegura rutas relativas para evitar problemas de resolución en Vercel
+      base: '/', // Rutas absolutas: con direcciones limpias (/trabajos/123) los archivos relativos se romperían
       server: {
         port: 3000,
         host: '0.0.0.0',
@@ -16,6 +16,11 @@ export default defineConfig(({ mode }) => {
         react(),
         VitePWA({
           registerType: 'autoUpdate',
+          workbox: {
+            // Con direcciones limpias, el SW responde index.html a las páginas,
+            // pero NO a archivos (extension-cordova.zip, robots.txt, sitemap.xml).
+            navigateFallbackDenylist: [/\.[a-z0-9]+$/i],
+          },
           includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'masked-icon.svg'],
           manifest: {
             name: 'Imprenta Córdova Elite',

@@ -2,6 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { generateWhatsAppLink } from '../../utils';
 import { WhatsAppIcon, Sparkles, Check, Clock, Layers, ShieldCheck, ArrowRight } from '../Icons';
+import { NEGOCIO } from '../../services/negocio';
 
 interface ProductOption {
     id: string;
@@ -163,7 +164,7 @@ export const CotizadorRapido: React.FC = () => {
 
 ¿Me pueden ayudar con el diseño y la orden? Mi RUC o datos son:`;
 
-    const whatsappUrl = generateWhatsAppLink('593993083943', whatsappMessage);
+    const whatsappUrl = generateWhatsAppLink(NEGOCIO.whatsapp, whatsappMessage);
 
     return (
         <div className="relative overflow-hidden bg-gradient-to-br from-white via-paper to-paper rounded-3xl border border-hairline shadow-2xl p-6 md:p-10">
@@ -337,7 +338,7 @@ export const CotizadorRapido: React.FC = () => {
                         <span className="text-xs text-faint">USD</span>
                     </div>
                     <p className="text-xs text-faint mt-1.5 max-w-lg">
-                        Incluye diagramación, prueba digital para aprobación en tu teléfono y retiro en taller o entrega en Machala.
+                        Incluye diagramación, prueba digital para aprobación en tu teléfono y retiro en taller o entrega en {NEGOCIO.direccion.ciudad}.
                     </p>
                 </div>
 
