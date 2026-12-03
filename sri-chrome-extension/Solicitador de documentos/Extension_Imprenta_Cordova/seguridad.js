@@ -60,6 +60,21 @@
       .replace(/'/g, '&#39;');
   }
 
+  /**
+   * Mensaje para el operador según cómo respondió el servidor de la imprenta.
+   * `status` es el que deja CordovaApi en el error (0 = sin red, 408 = tardó).
+   */
+  function mensajeConexion(status) {
+    switch (Number(status)) {
+      case 401: return 'Sin sesión: abrí el panel de Córdova (imprentacordova.net), iniciá sesión y volvé a guardar.';
+      case 403: return 'Tu usuario no tiene permiso para registrar órdenes. Pedile al administrador que lo revise.';
+      case 426: return 'La extensión está desactualizada: descargá la última desde el panel (Sistema → Descargar Extensión).';
+      case 0:
+      case 408: return 'No hubo respuesta del servidor (puede estar arrancando). Esperá un minuto y guardá desde el panel lateral.';
+      default: return 'El servidor no aceptó la orden. Guardala desde el panel lateral o cargala a mano en la web.';
+    }
+  }
+
   const ORIGEN_PANEL = /^https:\/\/(www\.)?imprentacordova\.net(\/|$)/;
   const ORIGEN_SRI = /^https:\/\/srienlinea\.sri\.gob\.ec(\/|$)/;
 
@@ -68,5 +83,5 @@
   /** ¿La URL es del portal del SRI? */
   const esDelSri = (url) => ORIGEN_SRI.test(String(url || ''));
 
-  global.CordovaSeguridad = Object.freeze({ IMPRENTA, limpiarLanzamiento, esc, esDelPanel, esDelSri });
+  global.CordovaSeguridad = Object.freeze({ IMPRENTA, limpiarLanzamiento, esc, esDelPanel, esDelSri, mensajeConexion });
 })(typeof self !== 'undefined' ? self : this);

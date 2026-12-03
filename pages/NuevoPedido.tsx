@@ -23,6 +23,7 @@ import { solicitudesWebService, DOCUMENTOS_SRI } from '../services/solicitudesWe
 import { MASTER_CATALOG } from '../services/catalogData';
 import { guardarBorrador, leerBorrador } from '../services/sesion';
 import { ProductVisual } from '../components/ProductVisual';
+import { extensionDesactualizada, avisoActualizarExtension } from '../services/versionExtension';
 
 /**
  * Nueva Orden Unificada — Sistema "Marino & Oro"
@@ -183,6 +184,8 @@ const NuevoPedidoPage: React.FC = () => {
     // se consultaba: si no estaba instalada, el botón igual decía "Abriendo el
     // SRI…" y no pasaba nada nunca.
     const [bridgeListo, setBridgeListo] = useState(false);
+    // Versión con la que se anuncia el puente: si es más vieja que la publicada, se avisa.
+    const [bridgeVersion, setBridgeVersion] = useState<string | null>(null);
     // Lanzamiento en curso: su id sirve para descartar resultados de solicitudes
     // viejas que lleguen tarde, y su temporizador para dejar de esperar.
     const sriPedidoEnCurso = useRef<string | null>(null);
@@ -612,6 +615,7 @@ const NuevoPedidoPage: React.FC = () => {
             if (e.source !== window || e.origin !== window.location.origin) return;
             if (!e.data || e.data.type !== 'CORDOVA_BRIDGE_READY') return;
             setBridgeListo(true);
+            if (typeof e.data.version === 'string') setBridgeVersion(e.data.version.slice(0, 20));
         };
         window.addEventListener('message', onReady);
         try {
@@ -1486,6 +1490,11 @@ const NuevoPedidoPage: React.FC = () => {
                             {/* PASO 2: Detalles de la Orden */}
                             {step === 2 && (
                                 <motion.div key="s2" {...animPaso(direccion)} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                                    {bridgeVersion && extensionDesactualizada(bridgeVersion) && (
+                                        <div role="status" style={{ padding: '10px 14px', borderRadius: 10, background: '#FEF2F2', border: '1px solid #FBD5D5', color: '#B91C1C', fontSize: 12.5, fontWeight: 600 }}>
+                                            {avisoActualizarExtension(bridgeVersion)}
+                                        </div>
+                                    )}
                                     {sriLaunchMsg && (
                                         <div style={{ padding: '10px 14px', borderRadius: 10, background: C.goldBg, border: `1px solid ${C.goldBorder}`, color: C.goldTextStrong, fontSize: 12.5, fontWeight: 600 }}>
                                             {sriLaunchMsg}

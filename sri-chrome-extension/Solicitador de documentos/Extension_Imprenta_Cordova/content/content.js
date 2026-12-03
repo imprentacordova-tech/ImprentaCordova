@@ -269,6 +269,42 @@ function detenerSolicitud() {
   showCordovaToastHud('Solicitud detenida. Podés seguir a mano en el portal.');
 }
 
+/** Aviso (no bloquea) si la extensión no tiene la sesión del panel. */
+function avisarSiNoHaySesion() {
+  CordovaApi.obtenerToken().then((token) => {
+    if (token) return;
+    showCordovaWarningCard('Sin sesión del panel',
+      'Podés hacer la solicitud igual, pero al final la orden NO se va a registrar sola.\n\n' +
+      'Abrí imprentacordova.net en otra pestaña, iniciá sesión y volvé acá.');
+  }).catch(() => { /* sin acceso a la sesión: no molestar */ });
+}
+
+/** Pantalla final (la solicitud ya está enviada): ahí no se ofrece reintentar. */
+const esPantallaFinal = (url) => url.includes('seleccionar-establecimiento-imprenta.jspa');
+
+/**
+ * Un paso no encontró en la pantalla lo que esperaba (el SRI cambió la página,
+ * tardó demasiado o el contribuyente no tiene esa opción). Antes quedaba solo en
+ * la consola y el operador veía que "no pasa nada". Ahora se frena la
+ * automatización y se ofrece reintentar el paso o seguir a mano.
+ */
+function avisarPasoFallido(paso, detalle) {
+  desactivarAutomatizacion();
+  const info = { paso, detalle, pantalla: location.pathname.split('/').pop(), fecha: new Date().toISOString() };
+  console.warn('[Cordova SRI] Paso sin completar:', info);
+  try { chrome.storage.local.set({ cordova_ultimo_fallo: info }); } catch (e) { /* contexto invalidado */ }
+  mostrarPasoConfirmable({
+    titulo: `No pude completar: ${paso}`,
+    lineas: [
+      detalle,
+      'Puede que el SRI haya cambiado esta pantalla o que todavía esté cargando.',
+      'Reintentá, o tocá Detener y seguí a mano en el portal.',
+    ],
+    textoBoton: 'Reintentar paso',
+    onContinuar: () => arrancarPaso(),
+  });
+}
+
 /** Último paso (elegir la imprenta = la solicitud queda enviada al SRI): SIEMPRE se confirma. */
 function confirmarEnvioFinal(docName, blocks, onEnviar) {
   chrome.storage.local.get(['cordovaClientRuc', 'cordovaClientName', 'cordovaNumeracion'], (d) => {
@@ -402,6 +438,7 @@ function showStepSuggestionBanner(simulacion) {
           <button class="cordova-pill-btn highlight" id="cdv-iniciar" title="Muestra un resumen y pide confirmación">
             ${enCurso ? 'Reiniciar solicitud' : `Iniciar solicitud (${blocks} hojas)`}
           </button>
+          ${enCurso && !esPantallaFinal(url) ? '<button class="cordova-pill-btn" id="cdv-reintentar" title="Vuelve a intentar el paso de esta pantalla">↻ Reintentar paso</button>' : ''}
           ${enCurso ? '<button class="cordova-pill-btn" id="cdv-detener">Detener</button>' : ''}
           <button class="cordova-pill-btn" id="cdv-toggle-pilot" title="Asistido: confirmás cada paso. Automático: avanza solo, pero el envío final siempre se confirma.">
             Modo: ${autoPilot ? 'Automático' : 'Asistido'}
@@ -517,6 +554,13 @@ function showStepSuggestionBanner(simulacion) {
           onContinuar: () => startAutomation(blocks),
           onCancelar: () => {},
         });
+      });
+    }
+    const reintentarBtn = banner.querySelector('#cdv-reintentar');
+    if (reintentarBtn) {
+      reintentarBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        arrancarPaso();
       });
     }
     const detenerBtn = banner.querySelector('#cdv-detener');
@@ -861,7 +905,11 @@ async function registrarOrden(orden, { serie = '' } = {}) {
   return { estado: 'registrada' };
 }
 
+/** Último error al hablar con el servidor (para decirle al operador qué pasó). */
+let ultimoErrorSync = null;
+
 async function autoSyncToSupabase(orderData) {
+  ultimoErrorSync = null;
   try {
     // 1. Crear / Actualizar Cliente
     let clienteId = null;
@@ -897,6 +945,7 @@ async function autoSyncToSupabase(orderData) {
     }
   } catch(e) {
     console.error('⚠️ [AutoSync Supabase Error]:', e);
+    ultimoErrorSync = e;
   }
   return false;
 }
@@ -1355,7 +1404,16 @@ function showCordovaSuccessModal(finalData, blocks) {
 // -------------------------------------------------------------
 // MAIN WORKFLOW INITIALIZATION
 // -------------------------------------------------------------
-chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType', 'cordova_suggested', 'cordova_est_selected', 'current_session_ruc', 'flow_select_est', 'flow_fill_qty', 'flow_buscar', 'flow_metodo', 'flow_select_imprenta', 'flow_directo', 'flow_volver_web', 'flow_mostrar_drawer', 'flow_simulacion'], async (config) => {
+const CLAVES_CONFIG = ['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType', 'cordova_suggested', 'cordova_est_selected', 'current_session_ruc', 'flow_select_est', 'flow_fill_qty', 'flow_buscar', 'flow_metodo', 'flow_select_imprenta', 'flow_directo', 'flow_volver_web', 'flow_mostrar_drawer', 'flow_simulacion'];
+
+/** Lee la configuración y ejecuta el paso de la pantalla actual. También es «Reintentar paso». */
+function arrancarPaso() {
+  const previa = document.getElementById('cordova-paso-card');
+  if (previa) previa.remove();
+  chrome.storage.local.get(CLAVES_CONFIG, ejecutarPasoActual);
+}
+
+async function ejecutarPasoActual(config) {
   const url = window.location.href;
   const blocks = config.cordovaBlocks || 100;
   const autoPilot = config.cordovaAutoPilot === true;
@@ -1412,6 +1470,12 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
   // (antes bastaba con abrir una de estas páginas para que avanzara sola).
   if (config.cordova_suggested !== true) return;
 
+  // Al empezar la solicitud se avisa si no hay sesión del panel: el trámite en el
+  // SRI se puede hacer igual, pero la orden no se va a registrar sola al final.
+  if (url.includes('inicio-contribuyente.jspa') && !config.cordova_est_selected) {
+    avisarSiNoHaySesion();
+  }
+
   // Solo en modo automático los diálogos del portal se aceptan solos (overrides.js).
   if (autoPilot && esPasoAutomatizado(url)) activarAutomatizacion();
 
@@ -1454,6 +1518,9 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
         showCordovaToastHud(`⚠️ Caducidad de ${cad.meses} meses (obligaciones pendientes).`);
       }
 
+      if (!row && !config.cordova_est_selected && config.flow_select_est !== false) {
+        avisarPasoFallido('elegir establecimiento', 'No encontré la tabla de establecimientos del contribuyente.');
+      }
       if (row && !config.cordova_est_selected && config.flow_select_est !== false) {
         highlightSRIElement(row);
         if (config.flow_simulacion === true) {
@@ -1474,7 +1541,11 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
   // Paso 3: Selección de Establecimiento Contribuyente Imprenta (Llenado de cantidades)
   if (url.includes('seleccionar-establecimiento-contibuyente-imprenta.jspa') && config.flow_fill_qty !== false) {
     try {
-      await waitForElement('input[name^="documento0_"]', 6000);
+      const hayCuadro = await waitForElement('input[name^="documento0_"]', 6000).catch(() => null);
+      if (!hayCuadro) {
+        avisarPasoFallido('llenar cantidades', 'No encontré el cuadro de cantidades de documentos.');
+        return;
+      }
       const docInput = document.querySelector(`input[name="documento0_${docType}"]`);
       
       if (!docInput) {
@@ -1512,8 +1583,12 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
   // Paso 4: Agregar Cantidades Imprenta
   if (url.includes('agregar-cantidades-imprenta.jspa') && config.flow_fill_qty !== false) {
     try {
-      const nextBtn = await waitForElement("a[href*='siguientePaso']", 6000);
-      if (nextBtn) highlightSRIElement(nextBtn);
+      const nextBtn = await waitForElement("a[href*='siguientePaso']", 6000).catch(() => null);
+      if (!nextBtn) {
+        avisarPasoFallido('confirmar cantidades', 'No encontré el botón «Siguiente» de la confirmación.');
+        return;
+      }
+      highlightSRIElement(nextBtn);
 
       // Capturar la serie y la secuencia que muestra la "Confirmación de la Solicitud".
       const sec = leerSecuencias();
@@ -1540,8 +1615,12 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
   if (url.includes('confirmar-cantidades.jspa') && config.flow_buscar !== false) {
     try {
       if (document.body.textContent.includes('secuencias solicitadas son las siguientes')) {
-        const nextBtn = await waitForElement("a[href*='siguientePaso']", 5000);
-        if (nextBtn) highlightSRIElement(nextBtn);
+        const nextBtn = await waitForElement("a[href*='siguientePaso']", 5000).catch(() => null);
+        if (!nextBtn) {
+          avisarPasoFallido('aceptar secuencias', 'No encontré el botón «Siguiente» de las secuencias.');
+          return;
+        }
+        highlightSRIElement(nextBtn);
         showCordovaAlert('Confirmando', 'Aceptando secuencias...', false, () => {
           triggerMainWorldClick('', 'bypassAlertsAndNext');
         }, autoPilot);
@@ -1555,7 +1634,12 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
         ? { accion: 'siguiente', FR: '0', ruc: CordovaSeguridad.IMPRENTA.ruc, lineasPagina: '' }
         : { accion: 'siguiente', FR: '1', numero: CordovaSeguridad.IMPRENTA.codigo, lineasPagina: '' };
 
-      await waitForElement('input[type="radio"][name="FR"]', 8000).catch(() => null);
+      const hayRadios = await waitForElement('input[type="radio"][name="FR"]', 8000).catch(() => null);
+      // El envío directo no usa la pantalla; el modo por pantalla sí necesita los radios.
+      if (!hayRadios && config.flow_directo === false) {
+        avisarPasoFallido('buscar la imprenta', 'No encontré las opciones «Por RUC / Por código».');
+        return;
+      }
 
       const buscar = () => {
       if (config.flow_simulacion === true) {
@@ -1628,10 +1712,16 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
     };
 
     if (!trySelectImprenta()) {
+      let encontrada = false;
       const intId = setInterval(() => {
-        if (trySelectImprenta()) clearInterval(intId);
+        if (trySelectImprenta()) { encontrada = true; clearInterval(intId); }
       }, 400);
-      setTimeout(() => clearInterval(intId), 12000);
+      setTimeout(() => {
+        clearInterval(intId);
+        if (!encontrada) {
+          avisarPasoFallido('elegir Imprenta Córdova', 'Imprenta Córdova no aparece en la lista de resultados del SRI.');
+        }
+      }, 12000);
     }
   }
 
@@ -1768,7 +1858,8 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
         );
       } else {
         // Antes esto se anunciaba como "Sincronizada" aunque hubiera fallado.
-        showCordovaToastHud('⚠️ No se pudo registrar la orden. Cargala a mano en la web.');
+        showCordovaWarningCard('No se pudo registrar la orden',
+          CordovaSeguridad.mensajeConexion(ultimoErrorSync ? ultimoErrorSync.status : undefined));
       }
 
       if (config.flow_mostrar_drawer !== false) {
@@ -1841,4 +1932,6 @@ chrome.storage.local.get(['cordovaBlocks', 'cordovaAutoPilot', 'cordovaDocType',
       }
     } catch (e) { console.warn('[Cordova] Aceptación imprenta:', e); }
   }
-});
+}
+
+arrancarPaso();
