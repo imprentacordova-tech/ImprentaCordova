@@ -3,6 +3,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { generateWhatsAppLink } from '../../utils';
 import { WhatsAppIcon, Sparkles, Check, Clock, Layers, ShieldCheck, ArrowRight } from '../Icons';
 import { NEGOCIO } from '../../services/negocio';
+import { useProductos } from '../../contexts/ProductosContext';
+import { factorDePrecio, ajustarPrecios } from '../../services/catalogoPublico';
 
 interface ProductOption {
     id: string;
@@ -18,7 +20,8 @@ interface ProductOption {
     finishes: { id: string; name: string; multiplier: number }[];
 }
 
-const PRODUCTS: ProductOption[] = [
+/** Precios de referencia: se ajustan solos según el catálogo real (ver services/catalogoPublico.ts). */
+const PRODUCTOS_BASE: ProductOption[] = [
     {
         id: 'facturas-sri',
         name: 'Facturas SRI Autocopiativas',
@@ -121,8 +124,14 @@ const PRODUCTS: ProductOption[] = [
 ];
 
 export const CotizadorRapido: React.FC = () => {
+    const { productos } = useProductos();
+    // Si el dueño cambia un precio en el panel, el cotizador lo sigue en la misma proporción.
+    const PRODUCTS = useMemo(
+        () => PRODUCTOS_BASE.map(p => ajustarPrecios(p, factorDePrecio(p.id, productos))),
+        [productos],
+    );
     const [selectedProductId, setSelectedProductId] = useState<string>('facturas-sri');
-    const product = useMemo(() => PRODUCTS.find(p => p.id === selectedProductId) || PRODUCTS[0], [selectedProductId]);
+    const product = useMemo(() => PRODUCTS.find(p => p.id === selectedProductId) || PRODUCTS[0], [PRODUCTS, selectedProductId]);
     
     const [quantity, setQuantity] = useState<number>(product.quantities[0]);
     const [finishId, setFinishId] = useState<string>(product.finishes[0].id);

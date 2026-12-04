@@ -1,7 +1,8 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, ReactNode } from 'react';
 import { Producto } from '../types';
 import { supabase } from '../services/supabase';
 import { MASTER_CATALOG } from '../services/catalogData';
+import { useAuth } from './AuthContext';
 
 interface ProductosContextType {
   productos: Producto[];
@@ -99,6 +100,11 @@ const ejecutarConReintento = async <T,>(
 export const ProductosProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [productos, setProductos] = useState<Producto[]>([]);
   const [loading, setLoading] = useState(true);
+  // Solo alguien del panel puede cargar el catálogo inicial. Un visitante de la
+  // web pública que reciba la lista vacía (por permisos) NO debe intentar escribir.
+  const { user } = useAuth();
+  const hayUsuario = useRef(false);
+  hayUsuario.current = !!user;
 
   const mapProduct = (p: ProductoRow): Producto => ({
     id: p.id,
@@ -126,7 +132,7 @@ export const ProductosProvider: React.FC<{ children: ReactNode }> = ({ children 
       if (error) throw error;
       if (data) {
         setProductos(data.map(mapProduct));
-        if (data.length === 0) {
+        if (data.length === 0 && hayUsuario.current) {
           seedCatalog();
         }
       }
