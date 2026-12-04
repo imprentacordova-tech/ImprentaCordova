@@ -146,3 +146,25 @@ describe('mejoras posteriores al día 6', () => {
         expect(s.match(/ordenAbierta\.current !== id/g)).toHaveLength(2);
     });
 });
+
+describe('tanda del 4-dic', () => {
+    const leer = (f: string) => readFileSync(join(raiz, f), 'utf8');
+    it('el recibo directo no inventa orden, cantidad ni celular', () => {
+        const s = leer('pages/ReciboEpson.tsx');
+        expect(s).not.toMatch(/'telefono'\) \|\| '0993083943'/);
+        expect(s).toMatch(/queryParams\.get\('orden'\) \|\| '0'/);
+        expect(s).toMatch(/: 'S\/N';/);
+    });
+    it('Despacho no dice «correo enviado» si el cliente no tiene correo', () => {
+        const s = leer('pages/Retiros.tsx');
+        expect(s).not.toMatch(/Notificación por correo enviada/);
+        expect(s).toMatch(/no tiene celular ni correo/);
+    });
+    it('las ventanas de Clientes, Cuentas e Inventario son accesibles (Esc, foco, role=dialog)', () => {
+        for (const f of ['pages/Clientes.tsx', 'pages/Cuentas.tsx', 'pages/Inventario.tsx']) {
+            const s = leer(f);
+            expect(s, f).toMatch(/useVentanaModal/);
+            expect(s, f).toMatch(/role="dialog" aria-modal="true"/);
+        }
+    });
+});

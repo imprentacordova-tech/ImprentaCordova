@@ -10,9 +10,11 @@ import { sriLookupService } from '../services/sriLookupService';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, PANEL_KEYFRAMES } from '../components/panelTheme';
 import { avisar, textoDeError } from '../services/avisos';
+import { useVentanaModal } from '../hooks/useVentanaModal';
 
 // ── Modal de promoción con IA ──────────────────────────────────────────────
 const MarketingIAModal: React.FC<{ cliente: Cliente; trabajos: Trabajo[]; onClose: () => void }> = ({ cliente, trabajos, onClose }) => {
+    const ventana = useVentanaModal<HTMLDivElement>(true, onClose);
     const [loading, setLoading] = useState(true);
     const [message, setMessage] = useState('');
     const [copied, setCopied] = useState(false);
@@ -33,7 +35,7 @@ const MarketingIAModal: React.FC<{ cliente: Cliente; trabajos: Trabajo[]; onClos
     return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
             <div style={{ position: 'absolute', inset: 0, background: 'rgba(10,17,64,.45)', backdropFilter: 'blur(2px)' }} onClick={onClose} />
-            <div style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 480, ...S.card, overflow: 'hidden' }}>
+            <div ref={ventana} role="dialog" aria-modal="true" aria-label="Mensaje de reenganche" tabIndex={-1} style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 480, ...S.card, overflow: 'hidden' }}>
                 <div style={{ padding: '18px 22px', borderBottom: `1px solid ${C.divider}`, background: C.surfaceAlt, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h2 style={{ ...S.h2, fontSize: 17 }}>Mensaje de reenganche</h2>
                     <button onClick={onClose} style={{ ...S.softBtn, padding: '6px 10px' }}>Cerrar</button>
@@ -60,6 +62,7 @@ const MarketingIAModal: React.FC<{ cliente: Cliente; trabajos: Trabajo[]; onClos
 
 // ── Formulario de cliente ──────────────────────────────────────────────────
 const ClientFormModal: React.FC<{ open: boolean; onClose: () => void; onSave: (c: Partial<Cliente>) => void; clientToEdit: Partial<Cliente> }> = ({ open, onClose, onSave, clientToEdit }) => {
+    const ventana = useVentanaModal<HTMLFormElement>(open, onClose);
     const [f, setF] = useState<Partial<Cliente>>({});
     const [isLookingUp, setIsLookingUp] = useState(false);
     const [idError, setIdError] = useState('');
@@ -82,7 +85,7 @@ const ClientFormModal: React.FC<{ open: boolean; onClose: () => void; onSave: (c
     return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
             <div style={{ position: 'absolute', inset: 0, background: 'rgba(10,17,64,.45)', backdropFilter: 'blur(2px)' }} onClick={onClose} />
-            <form onSubmit={e => { e.preventDefault(); onSave(f); }} style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 480, ...S.card, overflow: 'hidden' }}>
+            <form ref={ventana} role="dialog" aria-modal="true" aria-label={f.id ? 'Editar cliente' : 'Registrar cliente'} onSubmit={e => { e.preventDefault(); onSave(f); }} style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 480, ...S.card, overflow: 'hidden' }}>
                 <div style={{ padding: '18px 22px', borderBottom: `1px solid ${C.divider}`, background: C.surfaceAlt }}>
                     <h2 style={{ ...S.h2, fontSize: 17 }}>{f.id ? 'Editar cliente' : 'Registrar cliente'}</h2>
                 </div>

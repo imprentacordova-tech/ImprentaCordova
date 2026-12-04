@@ -13,7 +13,7 @@ import { esRezagadoDeRetiro, diasEnVitrina, mensajeRecordatorio } from '../servi
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
 import ModalDespachoEntrega from '../components/orders/ModalDespachoEntrega';
 import QrScannerModal from '../components/orders/QrScannerModal';
-import { avisar } from '../services/avisos';
+import { avisar, textoDeError } from '../services/avisos';
 
 const horasEn = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 3600000));
 const diasEn = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86400000));
@@ -195,11 +195,21 @@ const RetirosPage: React.FC = () => {
                 montoTotal: t.total || 0,
                 montoAbono: t.abono || 0,
                 montoSaldo: t.saldo || 0,
-            }).catch(e => console.error('Error email listo:', e));
+            })
+                .then(ok => {
+                    if (ok) avisar.exito(`Correo de aviso enviado a ${cliente.email}.`);
+                    else avisar.error('No se pudo enviar el correo de aviso. Avisale por teléfono o WhatsApp.');
+                })
+                .catch(e => {
+                    console.error('Error email listo:', e);
+                    avisar.error(`No se pudo enviar el correo de aviso: ${textoDeError(e)}`);
+                });
         }
 
         if (!cliente?.telefono?.length) {
-            avisar.info('Notificación por correo enviada. El cliente no tiene teléfono registrado para WhatsApp.');
+            // Antes decía «correo enviado» aunque el cliente tampoco tuviera correo.
+            if (cliente?.email) avisar.info('El cliente no tiene celular registrado: se le avisa solo por correo.');
+            else avisar.error('El cliente no tiene celular ni correo registrados: nadie le avisó. Cargá un contacto en Clientes.');
             return;
         }
 

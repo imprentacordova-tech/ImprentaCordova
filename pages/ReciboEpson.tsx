@@ -132,8 +132,10 @@ const ReciboEpson: React.FC = () => {
             const rawTotal = parseFloat(queryParams.get('total') || '0') || 0;
             const rawAbono = parseFloat(queryParams.get('abono') || '0') || 0;
             const rawSaldo = parseFloat(queryParams.get('saldo') || '0') || Math.max(0, rawTotal - rawAbono);
-            const rawQty = parseInt(queryParams.get('qty') || queryParams.get('cantidad') || '100', 10) || 100;
-            const orderNum = parseInt(queryParams.get('orderNum') || queryParams.get('orden') || '1', 10) || 1;
+            // Lo que no viene en el enlace queda en blanco (antes se inventaba: orden #1,
+            // 100 unidades y el celular DE LA IMPRENTA como si fuera del cliente).
+            const rawQty = parseInt(queryParams.get('qty') || queryParams.get('cantidad') || '0', 10) || 0;
+            const orderNum = parseInt(queryParams.get('orderNum') || queryParams.get('orden') || '0', 10) || 0;
 
             const mockTrabajo: Trabajo = {
                 id: 'directo',
@@ -165,9 +167,9 @@ const ReciboEpson: React.FC = () => {
                 nombre: (queryParams.get('name') || queryParams.get('titular') || 'CONSUMIDOR FINAL').toUpperCase(),
                 cedula: queryParams.get('ruc') || queryParams.get('cedula') || '9999999999999',
                 ruc: queryParams.get('ruc') || queryParams.get('cedula') || '9999999999999',
-                telefono: [queryParams.get('phone') || queryParams.get('telefono') || '0993083943'],
+                telefono: [queryParams.get('phone') || queryParams.get('telefono') || ''].filter(Boolean),
                 email: queryParams.get('email') || '',
-                direccion: queryParams.get('direccion') || 'Pasaje, El Oro',
+                direccion: queryParams.get('direccion') || '',
                 creadoEn: new Date().toISOString(),
                 regimen: Regimen.GENERAL,
             };
@@ -250,7 +252,7 @@ const ReciboEpson: React.FC = () => {
             const html2pdf = await cargarHtml2Pdf();
             await html2pdf().set({
                 margin: 0,
-                filename: `Recibo-Comercial-${String(trabajo.orden).padStart(6, '0')}.pdf`,
+                filename: `Recibo-Comercial-${trabajo.orden ? String(trabajo.orden).padStart(6, '0') : 'sin-orden'}.pdf`,
                 image: { type: 'jpeg', quality: 1.0 },
                 html2canvas: { scale: 3, useCORS: true, scrollY: 0 },
                 jsPDF: { unit: 'mm', format: pdfFormat, orientation: 'landscape' }
@@ -268,8 +270,8 @@ const ReciboEpson: React.FC = () => {
         const titular = isConsumidorFinal ? 'CONSUMIDOR FINAL' : cliente.nombre;
         const msg = `🧾 *COMPROBANTE DE TRABAJO COMERCIAL - IMPRENTA CÓRDOVA*\n\n` +
             `Estimado/a *${titular}*,\n` +
-            `Su orden de trabajo *#${trabajo.orden}* está registrada:\n\n` +
-            `📦 *Trabajo:* ${trabajo.tipo} (${trabajo.cantidad} u.)\n` +
+            `Su orden de trabajo *#${trabajo.orden || 'S/N'}* está registrada:\n\n` +
+            `📦 *Trabajo:* ${trabajo.tipo} (${trabajo.cantidad || '-'} u.)\n` +
             `💰 *Total:* ${formatCurrency(trabajo.total)}\n` +
             `💵 *Abono:* ${formatCurrency(trabajo.abono)}\n` +
             `📉 *Saldo:* ${formatCurrency(trabajo.saldo)}\n\n` +
@@ -311,7 +313,7 @@ const ReciboEpson: React.FC = () => {
     const fecha = new Date(trabajo.fechaEntrada);
     const trackingUrl = `${window.location.origin}/tracking?q=${trabajo.id}`;
     const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(trackingUrl)}`;
-    const ordenStr = String(trabajo.orden).padStart(6, '0');
+    const ordenStr = trabajo.orden ? String(trabajo.orden).padStart(6, '0') : 'S/N';
     const sumaEnLetras = numeroALetras(trabajo.total);
     const titularFinal = isConsumidorFinal ? 'CONSUMIDOR FINAL' : cliente.nombre;
     const rucFinal = isConsumidorFinal ? '9999999999999' : (cliente.ruc || cliente.cedula || '9999999999');
@@ -841,7 +843,7 @@ const RenderSobrePreimpreso: React.FC<RenderProps> = ({
 
                 {/* 5. Concepto de trabajo */}
                 <div className="absolute text-[9.5px] font-black uppercase truncate max-w-[95mm]" style={{ top: `${geo.lineas.conceptoY}%`, left: `${geo.lineas.conceptoX}%` }}>
-                    {trabajo.cantidad} {trabajo.tipo} {trabajo.tamano ? `(${trabajo.tamano})` : ''}
+                    {trabajo.cantidad || ''} {trabajo.tipo} {trabajo.tamano ? `(${trabajo.tamano})` : ''}
                 </div>
 
                 {/* 6. Línea adicional / especificaciones */}
@@ -990,7 +992,7 @@ const RenderClasicoCompleto: React.FC<ClasicoProps> = ({
                     <div className="flex items-baseline text-[8.5px] border-b border-black pb-0.5">
                         <span className="font-bold italic min-w-[75px]">Por concepto de:</span>
                         <span className="flex-1 font-black pl-1 text-[9px] uppercase truncate font-sans">
-                            {trabajo.cantidad} {trabajo.tipo} {trabajo.tamano ? `(${trabajo.tamano})` : ''}
+                            {trabajo.cantidad || ''} {trabajo.tipo} {trabajo.tamano ? `(${trabajo.tamano})` : ''}
                         </span>
                     </div>
 
@@ -1128,7 +1130,7 @@ const RenderModernoPro: React.FC<ModernoProps> = ({
                     <div className="flex-1 mr-2">
                         <span className="text-[6px] font-black uppercase tracking-widest text-slate-400 block">DESCRIPCIÓN DEL TRABAJO</span>
                         <p className="text-[10px] font-black text-[#0f2b48] uppercase truncate leading-tight">
-                            {trabajo.cantidad} {trabajo.tipo}
+                            {trabajo.cantidad || ''} {trabajo.tipo}
                         </p>
                         <p className="text-[7.5px] text-slate-600 mt-0.5 leading-snug truncate">
                             {cleanDetail || 'Trabajo técnico procesado según requerimientos del cliente.'}
@@ -1424,7 +1426,7 @@ const ReceiptBlockContinuo: React.FC<ReceiptBlockProps> = ({
                     <div className="flex justify-between items-start gap-2">
                         <div className="flex-1">
                             <span className="font-bold">TRABAJO:</span>{' '}
-                            <strong className="text-[9px] uppercase font-black">{trabajo.cantidad} {trabajo.tipo}</strong>
+                            <strong className="text-[9px] uppercase font-black">{trabajo.cantidad || ''} {trabajo.tipo}</strong>
                         </div>
                         <div className="flex gap-2">
                             <span className="border border-black px-1 text-[7px]"><span className="font-bold">MED:</span> {trabajo.tamano || '1/4 Oficio'}</span>
@@ -1552,7 +1554,7 @@ const ReceiptBlockContinuo: React.FC<ReceiptBlockProps> = ({
                     <div className="flex-1 mr-2">
                         <span className="text-[6px] font-black uppercase tracking-widest text-slate-400 block">TRABAJO Y ACABADOS</span>
                         <p className="text-[9px] font-black text-slate-900 uppercase truncate leading-tight">
-                            {trabajo.cantidad} {trabajo.tipo}
+                            {trabajo.cantidad || ''} {trabajo.tipo}
                         </p>
                         <p className="text-[7px] text-slate-600 mt-0.5 leading-snug truncate">
                             {cleanDetail || 'Trabajo comercial realizado según requerimientos técnicos.'}

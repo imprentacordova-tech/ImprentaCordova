@@ -10,6 +10,7 @@ import { logActivity } from '../services/activityLogService';
 import { User } from '../types';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
+import { useVentanaModal } from '../hooks/useVentanaModal';
 
 const ITEMS_PER_PAGE = 30;
 
@@ -18,6 +19,7 @@ const TransactionFormModal: React.FC<{
     onClose: () => void;
     onSave: (tipo: TransactionType, monto: number, detalle: string) => void;
 }> = ({ onClose, onSave }) => {
+    const ventana = useVentanaModal<HTMLFormElement>(true, onClose);
     const [tipo, setTipo] = useState<TransactionType>('INGRESO');
     const [monto, setMonto] = useState('');
     const [detalle, setDetalle] = useState('');
@@ -33,7 +35,7 @@ const TransactionFormModal: React.FC<{
     return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
             <div style={{ position: 'absolute', inset: 0, background: 'rgba(10,17,64,.45)', backdropFilter: 'blur(2px)' }} onClick={onClose} />
-            <form onSubmit={submit} style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 460, ...S.card, overflow: 'hidden' }}>
+            <form ref={ventana} role="dialog" aria-modal="true" aria-label="Nueva operación" onSubmit={submit} style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 460, ...S.card, overflow: 'hidden' }}>
                 <div style={{ padding: '18px 22px', borderBottom: `1px solid ${C.divider}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: C.surfaceAlt }}>
                     <h2 style={{ ...S.h2, fontSize: 17 }}>Nueva operación</h2>
                     <button type="button" onClick={onClose} style={{ ...S.softBtn, padding: '6px 10px' }}>Cerrar</button>

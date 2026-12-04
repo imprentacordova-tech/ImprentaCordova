@@ -120,6 +120,6 @@ Con un pedido de verdad (o uno de prueba que después anulás):
 
 ## Datos que siguen faltando (no frenan el corte)
 
-- Dirección, horario, ubicación de Google Maps y redes reales. Hoy dice Av. Rocafuerte, Pasaje, y el pin del mapa cae en un terreno vacío. Se corrige en `services/negocio.ts`.
+- Dirección, horario, ubicación de Google Maps y redes reales. Hoy dice Calle Colón entre Sucre y Rocafuerte, Pasaje (sale del recibo preimpreso), y el pin del mapa cae en un terreno vacío. Se corrige en `services/negocio.ts`.
 - Fotos propias del local y de los trabajos.
 - Certificado `.p12` para facturar electrónicamente; hoy la facturación está simulada.

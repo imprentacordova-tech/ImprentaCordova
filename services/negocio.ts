@@ -7,9 +7,10 @@
  * Ahora todo el sitio público, el SEO de Google y los mensajes al cliente
  * leen de acá. Si algo cambia, se cambia SOLO en este archivo.
  *
- * ⚠️ `POR_CONFIRMAR` lista lo que el dueño todavía no validó. Se tomó como base
- * la dirección de la Nota de Venta impresa (documento legal) y las coordenadas
- * que ya usaba Google. Cuando el dueño confirme, se corrige acá y se vacía la lista.
+ * ⚠️ `POR_CONFIRMAR` lista lo que el dueño todavía no validó. La dirección sale del
+ * RECIBO PREIMPRESO en offset («Colón entre Sucre y Rocafuerte • Pasaje»), que
+ * coincide con la que ya tenía el SEO («Calle Colón e/ Sucre, diagonal al Parque
+ * Central»). Las coordenadas del mapa NO coinciden (el pin cae en un terreno vacío). Cuando el dueño confirme, se corrige acá y se vacía la lista.
  */
 
 export const SITIO_URL = 'https://www.imprentacordova.net';
@@ -25,7 +26,7 @@ export const NEGOCIO = {
     whatsapp: '593993083943',
     correo: 'contacto@imprentacordova.net',
     direccion: {
-        calle: 'Av. Rocafuerte',
+        calle: 'Calle Colón entre Sucre y Rocafuerte',
         ciudad: 'Pasaje',
         provincia: 'El Oro',
         codigoPostal: '070102',

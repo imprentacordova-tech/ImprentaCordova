@@ -9,10 +9,12 @@ import { logActivity } from '../services/activityLogService';
 import { SEO } from '../components/SEO';
 import { C, S, MONO, DISPLAY, PANEL_KEYFRAMES } from '../components/panelTheme';
 import { confirmar, avisar, textoDeError } from '../services/avisos';
+import { useVentanaModal } from '../hooks/useVentanaModal';
 
 const UNIDADES = ['Resmas', 'Pliegos', 'Metros', 'Unidades', 'Kilos'];
 
 const InventoryModal: React.FC<{ item: Partial<InventoryItem> | null; onClose: () => void; onSave: (i: Partial<InventoryItem>) => void }> = ({ item, onClose, onSave }) => {
+    const ventana = useVentanaModal<HTMLFormElement>(!!item, onClose);
     const { proveedores } = useData();
     const [f, setF] = useState<Partial<InventoryItem>>({});
     useEffect(() => { setF(item || { item: '', cantidad: 0, unidad: 'Resmas', costoUnitario: 0, minimo: 1 }); }, [item]);
@@ -21,7 +23,7 @@ const InventoryModal: React.FC<{ item: Partial<InventoryItem> | null; onClose: (
     return (
         <div style={{ position: 'fixed', inset: 0, zIndex: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
             <div style={{ position: 'absolute', inset: 0, background: 'rgba(10,17,64,.45)', backdropFilter: 'blur(2px)' }} onClick={onClose} />
-            <form onSubmit={e => { e.preventDefault(); onSave(f); }} style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 460, ...S.card, overflow: 'hidden' }}>
+            <form ref={ventana} role="dialog" aria-modal="true" aria-label={f.id ? 'Editar insumo' : 'Registrar insumo'} onSubmit={e => { e.preventDefault(); onSave(f); }} style={{ position: 'relative', zIndex: 1, width: '100%', maxWidth: 460, ...S.card, overflow: 'hidden' }}>
                 <div style={{ padding: '18px 22px', borderBottom: `1px solid ${C.divider}`, background: C.surfaceAlt }}>
                     <h2 style={{ ...S.h2, fontSize: 17 }}>{f.id ? 'Editar insumo' : 'Registrar insumo'}</h2>
                 </div>
