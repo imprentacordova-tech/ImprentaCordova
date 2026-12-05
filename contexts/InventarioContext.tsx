@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { InventoryItem } from '../types';
 import { supabase } from '../services/supabase';
+import { useAuth } from './AuthContext';
 
 interface InventarioContextType {
   inventario: InventoryItem[];
@@ -16,6 +17,10 @@ const InventarioContext = createContext<InventarioContextType | undefined>(undef
 export const InventarioProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [inventario, setInventario] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
+  // Solo se cargan datos del panel con alguien logueado: un visitante de la
+  // web pública no debe descargar órdenes, clientes, usuarios ni claves.
+  const { user } = useAuth();
+  const conSesion = !!user;
 
   const fetchInventario = useCallback(async () => {
     try {
@@ -30,6 +35,12 @@ export const InventarioProvider: React.FC<{ children: ReactNode }> = ({ children
   }, []);
 
   useEffect(() => {
+    if (!conSesion) {
+      setInventario([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     fetchInventario();
     const channel = supabase
       .channel('db-inventario')
@@ -45,7 +56,7 @@ export const InventarioProvider: React.FC<{ children: ReactNode }> = ({ children
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [fetchInventario]);
+  }, [fetchInventario, conSesion]);
 
   const addItem = async (item: Partial<InventoryItem>) => {
     const { error } = await supabase.from('inventario').insert([item]);

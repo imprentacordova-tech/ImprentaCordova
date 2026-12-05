@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { SriCredential, Proveedor, TareaProveedor, User } from '../types';
 import { supabase } from '../services/supabase';
+import { useAuth } from './AuthContext';
 import { sriClavesService } from '../services/sriClavesService';
 
 interface ConfigContextType {
@@ -27,6 +28,10 @@ const ConfigContext = createContext<ConfigContextType | undefined>(undefined);
 export const ConfigProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [config, setConfig] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  // Solo se cargan datos del panel con alguien logueado: un visitante de la
+  // web pública no debe descargar órdenes, clientes, usuarios ni claves.
+  const { user } = useAuth();
+  const conSesion = !!user;
   const [sriCredentials, setSriCredentials] = useState<SriCredential[]>([]);
   const [proveedores, setProveedores] = useState<Proveedor[]>([]);
   const [tareas, setTareas] = useState<TareaProveedor[]>([]);
@@ -55,6 +60,12 @@ export const ConfigProvider: React.FC<{ children: ReactNode }> = ({ children }) 
   }, []);
 
   useEffect(() => {
+    if (!conSesion) {
+      setSriCredentials([]); setUsers([]); setProveedores([]); setTareas([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     fetchConfig();
     const channels = [
       supabase.channel('db-config').on('postgres_changes', { event: '*', schema: 'public', table: 'app_config' }, (payload) => {
@@ -74,7 +85,7 @@ export const ConfigProvider: React.FC<{ children: ReactNode }> = ({ children }) 
       }).subscribe(),
     ];
     return () => { channels.forEach(c => supabase.removeChannel(c)); };
-  }, [fetchConfig]);
+  }, [fetchConfig, conSesion]);
 
   const updateConfig = async (data: any) => {
     const { error } = await supabase.from('app_config').upsert({ id: 1, data });

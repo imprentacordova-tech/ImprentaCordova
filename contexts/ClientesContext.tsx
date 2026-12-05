@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { Cliente, Regimen } from '../types';
 import { supabase } from '../services/supabase';
+import { useAuth } from './AuthContext';
 
 interface ClienteRow {
   id: string;
@@ -89,6 +90,10 @@ const ClientesContext = createContext<ClientesContextType | undefined>(undefined
 export const ClientesProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [loading, setLoading] = useState(true);
+  // Solo se cargan datos del panel con alguien logueado: un visitante de la
+  // web pública no debe descargar órdenes, clientes, usuarios ni claves.
+  const { user } = useAuth();
+  const conSesion = !!user;
 
   const fetchClientes = useCallback(async () => {
     try {
@@ -113,6 +118,12 @@ export const ClientesProvider: React.FC<{ children: ReactNode }> = ({ children }
   }, []);
 
   useEffect(() => {
+    if (!conSesion) {
+      setClientes([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     fetchClientes();
     const channel = supabase
       .channel('db-clientes')
@@ -130,7 +141,7 @@ export const ClientesProvider: React.FC<{ children: ReactNode }> = ({ children }
       })
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [fetchClientes]);
+  }, [fetchClientes, conSesion]);
 
   const addCliente = async (clienteData: Partial<Cliente>): Promise<Cliente> => {
     const dbReadyData = mapClienteToDB(clienteData);

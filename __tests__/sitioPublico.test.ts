@@ -108,3 +108,16 @@ describe('abierto / cerrado según el horario único', () => {
         expect(leer('components/PublicNavbar.tsx')).not.toMatch(/hour >= 8|593993083943|Machala/);
     });
 });
+
+describe('la web pública no descarga datos del panel', () => {
+    const leerCtx = (n: string) => readFileSync(join(__dirname, '..', 'contexts', `${n}Context.tsx`), 'utf8');
+    it.each(['Trabajos', 'Clientes', 'Inventario', 'Config'])('%s solo carga (y se suscribe) con sesión', (n) => {
+        const s = leerCtx(n);
+        expect(s).toMatch(/const conSesion = !!user;/);
+        expect(s).toMatch(/if \(!conSesion\) \{/);
+        expect(s).toMatch(/\}, \[fetch\w+, conSesion\]\);/);
+    });
+    it('el catálogo de productos sí se carga para todos (lo usa el cotizador)', () => {
+        expect(leerCtx('Productos')).not.toMatch(/if \(!conSesion\)/);
+    });
+});

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { Trabajo, TrabajoEstado, StatusLog } from '../types';
 import { supabase } from '../services/supabase';
+import { useAuth } from './AuthContext';
 
 /**
  * Mapeo de una fila de `trabajos` (snake_case) al tipo `Trabajo` (camelCase).
@@ -82,6 +83,10 @@ const TrabajosContext = createContext<TrabajosContextType | undefined>(undefined
 export const TrabajosProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [trabajos, setTrabajos] = useState<Trabajo[]>([]);
   const [loading, setLoading] = useState(true);
+  // Solo se cargan datos del panel con alguien logueado: un visitante de la
+  // web pública no debe descargar órdenes, clientes, usuarios ni claves.
+  const { user } = useAuth();
+  const conSesion = !!user;
   const [realtimeEstado, setRealtimeEstado] = useState<RealtimeEstado>('conectando');
   const [ultimaSync, setUltimaSync] = useState<number | null>(null);
   const [errorCarga, setErrorCarga] = useState<string | null>(null);
@@ -105,6 +110,12 @@ export const TrabajosProvider: React.FC<{ children: ReactNode }> = ({ children }
   }, []);
 
   useEffect(() => {
+    if (!conSesion) {
+      setTrabajos([]);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
     fetchTrabajos();
 
     const playNewOrderChime = () => {
@@ -154,7 +165,7 @@ export const TrabajosProvider: React.FC<{ children: ReactNode }> = ({ children }
       });
 
     return () => { supabase.removeChannel(channel); };
-  }, [fetchTrabajos]);
+  }, [fetchTrabajos, conSesion]);
 
   const uploadFile = async (file: File, bucket: string, path: string): Promise<string> => {
     const ext = file.name.split('.').pop();
